@@ -17,11 +17,9 @@ class HomeController extends Controller
         $newArrivals = Product::newArrivals(10);
         $bestSellers = Product::bestSellers(10);
         $disposableVapes = Product::disposables(18);
-        $vapeJuices = Product::vapeJuices(6);
-        $nicotinePouches = Product::nicotinePouches(6);
+        $vapeJuices = Product::vapeJuices(18);
+        $nicotinePouches = Product::nicotinePouches(18);
         $latestBlogs = BlogPost::latest(4);
-        $heroSlides = ThemeSection::getHeroSlides();
-        $twinBanners = ThemeSection::getTwinBanners();
         $seoContent = ThemeSection::getSeoContent();
 
         $this->render('front.home.index', [
@@ -37,8 +35,6 @@ class HomeController extends Controller
             'vapeJuices' => $vapeJuices,
             'nicotinePouches' => $nicotinePouches,
             'latestBlogs' => $latestBlogs,
-            'heroSlides' => $heroSlides,
-            'twinBanners' => $twinBanners,
             'seoContent' => $seoContent
         ]);
     }

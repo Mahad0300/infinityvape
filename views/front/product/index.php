@@ -806,7 +806,9 @@ include dirname(__DIR__) . '/includes/header.php';
      ========================================== -->
 <?php
 $hasDesc = !empty(trim(strip_tags($product['long_desc'] ?? '')));
-$hasMoreInfo = !empty($productSpecs);
+$specsRichContent = trim($product['specifications_content'] ?? '');
+$hasRichSpecs = !empty(trim(strip_tags($specsRichContent)));
+$hasMoreInfo = $hasRichSpecs || !empty($productSpecs);
 $hasReviews = true;  // Customers can submit reviews and read approved reviews
 $hasFaqs = !empty($productFaqs);
 $hasRelatedPosts = !empty(trim(strip_tags($product['related_posts_content'] ?? ''))) || !empty($relatedPosts);
@@ -865,16 +867,22 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
       <?php if ($hasMoreInfo): ?>
       <div class="product-tab-pane <?= $firstTabId === 'tab-more-info' ? 'active' : '' ?>" id="tab-more-info" role="tabpanel" aria-labelledby="btn-tab-more-info">
         <div class="tab-specs-table-wrap">
-          <table class="tab-specs-table">
-            <tbody>
-              <?php foreach ($productSpecs as $specKey => $specVal): ?>
-              <tr>
-                <th scope="row"><?= htmlspecialchars($specKey) ?></th>
-                <td><?= htmlspecialchars($specVal) ?></td>
-              </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
+          <?php if ($hasRichSpecs): ?>
+            <div class="tab-specs-rich-content">
+              <?= $specsRichContent ?>
+            </div>
+          <?php else: ?>
+            <table class="tab-specs-table">
+              <tbody>
+                <?php foreach ($productSpecs as $specKey => $specVal): ?>
+                <tr>
+                  <th scope="row"><?= htmlspecialchars($specKey) ?></th>
+                  <td><?= htmlspecialchars($specVal) ?></td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          <?php endif; ?>
         </div>
       </div>
       <?php endif; ?>
@@ -1057,6 +1065,12 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
           $relCompPrice = (float) ($rel['compare_price'] ?? 0);
           $relHasDiscount = ($relCompPrice > $relBasePrice);
           $relDiscPct = $relHasDiscount ? round((($relCompPrice - $relBasePrice) / $relCompPrice) * 100) : 0;
+          $relBrandName = !empty($rel['brand']) ? $rel['brand'] : (!empty($rel['brand_name']) ? $rel['brand_name'] : '');
+          $relRevCount  = isset($rel['reviews_count']) ? (int) $rel['reviews_count'] : 0;
+          $relRating    = !empty($rel['rating_avg']) ? (int) round($rel['rating_avg']) : ($relRevCount > 0 ? 5 : 0);
+          $relStars     = ($relRevCount > 0)
+              ? (str_repeat('★', $relRating) . str_repeat('☆', max(0, 5 - $relRating)))
+              : '☆☆☆☆☆';
           ?>
         <div class="product-card">
           <div class="product-card-media">
@@ -1079,11 +1093,18 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
             </div>
           </div>
           <div class="product-card-info">
+            <?php if (!empty($relBrandName)): ?>
+              <div class="card-brand-tag"><?= htmlspecialchars($relBrandName) ?></div>
+            <?php endif; ?>
             <h3 class="product-title">
               <a href="<?= htmlspecialchars($relUrl) ?>" title="<?= htmlspecialchars($relTitle) ?>">
                 <?= htmlspecialchars($relTitle) ?>
               </a>
             </h3>
+            <div class="card-rating-row">
+              <span class="card-stars" style="<?= ($relRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $relStars ?></span>
+              <span class="card-reviews-count">(<?= $relRevCount > 0 ? $relRevCount : 'no reviews' ?>)</span>
+            </div>
             <div class="product-price-row">
               <span class="current-price">$<?= number_format($relBasePrice, 2) ?></span>
               <?php if ($relHasDiscount): ?>

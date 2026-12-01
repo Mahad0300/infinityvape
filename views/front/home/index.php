@@ -6,174 +6,73 @@ $page_js = 'home';
 include dirname(__DIR__) . '/includes/header.php';
 ?>
 
-<?php
-$activeSlides = array_filter($heroSlides ?? [], function ($s) {
-  return !empty($s['is_active']);
-});
-if (!empty($activeSlides)):
-  ?>
 <!-- ==========================================
-     HERO BANNER SECTION
+     HERO BENTO BANNER SECTION (1 MAIN + 2 SIDE)
      ========================================== -->
-<section class="hero-banner-section">
-  <div class="hero-banner-container">
-    <div class="hero-slider-wrapper" id="heroSliderWrapper">
-      <div class="hero-slider-slides">
-        <?php
-        $slideIdx = 0;
-        foreach ($activeSlides as $slide):
-          $isFirst = ($slideIdx === 0);
-          $imgSrc = !empty($slide['image_url']) ? $slide['image_url'] : 'assets/images/no-image.svg';
-          if (!preg_match('~^(https?://|//|#)~i', $imgSrc)) {
-            $imgSrc = url($imgSrc);
-          }
-          $btnUrl = !empty($slide['button_url']) ? (preg_match('~^(https?://|//|#)~i', $slide['button_url']) ? $slide['button_url'] : url($slide['button_url'])) : url('category');
-          ?>
-        <div class="hero-banner-card hero-slide-item <?= $isFirst ? 'active' : '' ?>" data-slide="<?= $slideIdx ?>">
-          <!-- Background Banner Image -->
-          <img 
-            src="<?= htmlspecialchars($imgSrc) ?>" 
-            alt="<?= htmlspecialchars(image_alt_from_path($imgSrc, $slide['title'])) ?>" 
-            class="hero-banner-bg"
+<section class="hero-bento-section">
+  <div class="container">
+    <div class="hero-bento-grid">
+
+      <!-- Left: Large Main Featured Banner -->
+      <div class="hero-bento-card hero-bento-main">
+        <img
+          src="<?= url('assets/images/new-arrival-banner.webp') ?>"
+          alt="New Arrivals - Infinity Vape Shop"
+          class="hero-bento-bg"
+          onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
+        >
+        <div class="hero-bento-overlay">
+          <a href="<?= url('new-arrivals') ?>" class="hero-bento-btn">
+            <span>Shop Now</span>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="13 6 19 12 13 18"></polyline>
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Right: 2 Stacked Promo Banners -->
+      <div class="hero-bento-side-col">
+
+        <!-- Top Right Card -->
+        <div class="hero-bento-card hero-bento-side">
+          <img
+            src="<?= url('assets/images/e-liquid-banner.webp') ?>"
+            alt="Premium Salt Nicotine E-Liquids"
+            class="hero-bento-bg"
             onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
           >
-
-          <!-- Left Text & CTA Content -->
-          <div class="hero-banner-content">
-            <?php if (!empty($slide['badge_text'])): ?>
-            <div class="hero-pill-badge">
-              <span class="hero-pill-dot"></span>
-              <?= htmlspecialchars($slide['badge_text']) ?>
-            </div>
-            <?php endif; ?>
-            
-            <h1 class="hero-title"><?= htmlspecialchars($slide['title']) ?></h1>
-            
-            <?php if (!empty($slide['subtitle'])): ?>
-            <p class="hero-subtitle"><?= htmlspecialchars($slide['subtitle']) ?></p>
-            <?php endif; ?>
-            
-            <a href="<?= htmlspecialchars($btnUrl) ?>" class="hero-cta-btn">
-              <?= htmlspecialchars(!empty($slide['button_text']) ? $slide['button_text'] : 'Shop Now') ?>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <div class="hero-bento-overlay">
+            <a href="<?= url('e-liquids') ?>" class="hero-bento-btn">
+              <span>Shop Now</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="12 5 19 12 12 19"></polyline>
+                <polyline points="13 6 19 12 13 18"></polyline>
               </svg>
             </a>
           </div>
         </div>
-        <?php $slideIdx++;
-        endforeach; ?>
-      </div>
 
-      <?php if (count($activeSlides) > 1): ?>
-      <!-- Slider Arrows -->
-      <button class="hero-slider-nav-btn prev" id="heroPrevBtn" aria-label="Previous Slide">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="15 18 9 12 15 6"></polyline>
-        </svg>
-      </button>
-      <button class="hero-slider-nav-btn next" id="heroNextBtn" aria-label="Next Slide">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <polyline points="9 18 15 12 9 6"></polyline>
-        </svg>
-      </button>
-
-      <!-- Slider Dots -->
-      <div class="hero-slider-dots" id="heroSliderDots">
-        <?php for ($i = 0; $i < count($activeSlides); $i++): ?>
-        <button class="hero-slider-dot <?= $i === 0 ? 'active' : '' ?>" data-index="<?= $i ?>" aria-label="Slide <?= $i + 1 ?>"></button>
-        <?php endfor; ?>
-      </div>
-      <?php endif; ?>
-    </div>
-  </div>
-</section>
-<?php endif; ?>
-
-<!-- ==========================================
-     TRUST / FEATURES BAR SECTION
-     ========================================== -->
-<section class="features-bar-section">
-  <div class="container">
-    <div class="features-bar-card">
-      
-      <!-- Feature 1: Fast Shipping -->
-      <div class="feature-item">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg>
+        <!-- Bottom Right Card -->
+        <div class="hero-bento-card hero-bento-side">
+          <img
+            src="<?= url('assets/images/disposable-banner.webp') ?>"
+            alt="Disposable Vapes Collection"
+            class="hero-bento-bg"
+            onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
+          >
+          <div class="hero-bento-overlay">
+            <a href="<?= url('disposable-vapes') ?>" class="hero-bento-btn">
+              <span>Shop Now</span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            </a>
+          </div>
         </div>
-        <div class="feature-text">
-          <h4 class="feature-title">Fast Shipping</h4>
-          <p class="feature-desc">We ship same day</p>
-        </div>
-      </div>
 
-      <div class="feature-divider"></div>
-
-      <!-- Feature 2: Secure Checkout -->
-      <div class="feature-item">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            <polyline points="9 12 11 14 15 10"></polyline>
-          </svg>
-        </div>
-        <div class="feature-text">
-          <h4 class="feature-title">Secure Checkout</h4>
-          <p class="feature-desc">SSL encrypted payments</p>
-        </div>
-      </div>
-
-      <div class="feature-divider"></div>
-
-      <!-- Feature 3: Lower Prices -->
-      <div class="feature-item">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
-            <line x1="7" y1="7" x2="7.01" y2="7"></line>
-          </svg>
-        </div>
-        <div class="feature-text">
-          <h4 class="feature-title">Lower Prices</h4>
-          <p class="feature-desc">Price match guarantee</p>
-        </div>
-      </div>
-
-      <div class="feature-divider"></div>
-
-      <!-- Feature 4: Authentic Products -->
-      <div class="feature-item">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="9 12 11 14 15 10"></polyline>
-          </svg>
-        </div>
-        <div class="feature-text">
-          <h4 class="feature-title">Authentic Products</h4>
-          <p class="feature-desc">100% genuine brands</p>
-        </div>
-      </div>
-
-      <div class="feature-divider"></div>
-
-      <!-- Feature 5: Great Customer Service -->
-      <div class="feature-item">
-        <div class="feature-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
-            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
-          </svg>
-        </div>
-        <div class="feature-text">
-          <h4 class="feature-title">Great Customer Service</h4>
-          <p class="feature-desc">Support when you need it</p>
-        </div>
       </div>
 
     </div>
@@ -189,7 +88,6 @@ if (!empty($activeSlides)):
     <!-- Section Header -->
     <div class="section-header">
       <h2 class="section-title">Browse Our Vape Categories</h2>
-      <p class="section-subtitle">Find disposable vapes, e-liquids, nicotine pouches and more.</p>
     </div>
 
     <!-- Category Cards Grid -->
@@ -213,81 +111,13 @@ if (!empty($activeSlides)):
               <?php if (!empty($cat['short_description'])): ?>
                 <p class="category-card-desc"><?= htmlspecialchars($cat['short_description']) ?></p>
               <?php endif; ?>
+              <span class="category-card-cta">Shop Now</span>
             </div>
           </a>
         <?php endforeach; ?>
       <?php endif; ?>
     </div>
 
-  </div>
-</section>
-
-<!-- ==========================================
-     SHOP BY BRAND SECTION
-     ========================================== -->
-<section class="shop-by-brand-section">
-  <div class="container">
-    <div class="brand-showcase-card">
-      
-      <!-- Section Header -->
-      <div class="section-header">
-        <h2 class="section-title">Shop by Brand</h2>
-        <p class="section-subtitle">We carry the top brands you know and love</p>
-      </div>
-
-      <?php
-        $brands = $brands ?? [];
-        $brandRows = [[], [], []];
-        foreach ($brands as $brandIndex => $brandRowItem) {
-          $brandRows[$brandIndex % 3][] = $brandRowItem;
-        }
-      ?>
-      <?php if (!empty($brands)): ?>
-      <div class="brand-marquee-list">
-        <?php foreach ($brandRows as $rowIndex => $rowBrands): ?>
-          <?php
-            if (empty($rowBrands)) {
-              continue;
-            }
-            $loopBrands = $rowBrands;
-            while (count($loopBrands) < 8) {
-              $loopBrands = array_merge($loopBrands, $rowBrands);
-            }
-            $marqueeDuration = max(100, count($loopBrands) * 8);
-          ?>
-          <div class="brand-marquee<?= $rowIndex === 1 ? ' is-reverse' : '' ?>">
-            <div class="brand-marquee-track" style="animation-duration: <?= $marqueeDuration ?>s;">
-              <?php for ($copy = 0; $copy < 2; $copy++): ?>
-                <div class="brand-marquee-group"<?= $copy === 1 ? ' aria-hidden="true"' : '' ?>>
-                  <?php foreach ($loopBrands as $b): ?>
-                    <?php
-                      $bSlug = $b['slug'] ?? '';
-                      $bName = $b['name'] ?? '';
-                      $bDesc = $b['description'] ?? 'Official Verified Vendor';
-                      $bLogo = !empty($b['logo_url']) ? $b['logo_url'] : 'assets/images/no-image.svg';
-                      if (!preg_match('~^(https?://|//|#)~i', $bLogo)) {
-                        $bLogo = url($bLogo);
-                      }
-                    ?>
-                    <a href="<?= \App\Models\Brand::getUrl($b) ?>" class="brand-item-card"<?= $copy === 1 ? ' tabindex="-1"' : '' ?>>
-                      <div class="brand-logo-wrap">
-                        <img src="<?= htmlspecialchars($bLogo) ?>" alt="<?= htmlspecialchars(image_alt_from_path($bLogo, $bName)) ?>" class="brand-logo-img" onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';">
-                      </div>
-                      <div class="brand-item-info">
-                        <h3 class="brand-item-name"><?= htmlspecialchars($bName) ?></h3>
-                        <p class="brand-item-desc"><?= htmlspecialchars($bDesc) ?></p>
-                      </div>
-                    </a>
-                  <?php endforeach; ?>
-                </div>
-              <?php endfor; ?>
-            </div>
-          </div>
-        <?php endforeach; ?>
-      </div>
-      <?php endif; ?>
-
-    </div>
   </div>
 </section>
 
@@ -301,11 +131,10 @@ if (!empty($activeSlides)):
     <div class="products-section-header">
       <div class="products-header-left">
         <h2 class="products-section-title">New Arrivals</h2>
-        <p class="products-section-subtitle">Our newest products, shipped same day.</p>
       </div>
       <div class="products-header-right">
         <a href="<?= url('new-arrivals') ?>" class="view-all-link">
-          View All New Arrivals
+          View All
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
@@ -340,6 +169,12 @@ if (!empty($activeSlides)):
           if (!preg_match('~^(https?://|//|#)~i', $pImg)) {
             $pImg = url($pImg);
           }
+          $brandName = !empty($prod['brand']) ? $prod['brand'] : (!empty($prod['brand_name']) ? $prod['brand_name'] : '');
+          $cardRevCount = isset($prod['reviews_count']) ? (int) $prod['reviews_count'] : 0;
+          $cardRating = !empty($prod['rating_avg']) ? (int) round($prod['rating_avg']) : ($cardRevCount > 0 ? 5 : 0);
+          $cardStars = ($cardRevCount > 0)
+            ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
+            : '☆☆☆☆☆';
           ?>
           <div class="product-card">
             <div class="product-card-media">
@@ -359,9 +194,16 @@ if (!empty($activeSlides)):
               </div>
             </div>
             <div class="product-card-info">
+              <?php if (!empty($brandName)): ?>
+                <div class="card-brand-tag"><?= htmlspecialchars($brandName) ?></div>
+              <?php endif; ?>
               <h3 class="product-title">
                 <a href="<?= url('product/' . urlencode($pSlug)) ?>"><?= htmlspecialchars($pTitle) ?></a>
               </h3>
+              <div class="card-rating-row">
+                <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
+                <span class="card-reviews-count">(<?= $cardRevCount > 0 ? $cardRevCount : 'no reviews' ?>)</span>
+              </div>
               <div class="product-price-row">
                 <span class="current-price">$<?= number_format($pPrice, 2) ?></span>
                 <?php if ($pCompare > $pPrice): ?>
@@ -386,11 +228,10 @@ if (!empty($activeSlides)):
     <div class="products-section-header">
       <div class="products-header-left">
         <h2 class="products-section-title">Best Selling</h2>
-        <p class="products-section-subtitle">Most popular vapes and e-liquids chosen by our customers.</p>
       </div>
       <div class="products-header-right">
         <a href="<?= url('best-selling') ?>" class="view-all-link">
-          View All Best Sellers
+          View All
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
@@ -425,8 +266,12 @@ if (!empty($activeSlides)):
           if (!preg_match('~^(https?://|//|#)~i', $pImg)) {
             $pImg = url($pImg);
           }
-          $ratingVal = round((float) ($prod['rating_avg'] ?? 5));
-          $reviewsCount = (int) ($prod['reviews_count'] ?? 0);
+          $brandName = !empty($prod['brand']) ? $prod['brand'] : (!empty($prod['brand_name']) ? $prod['brand_name'] : '');
+          $cardRevCount = isset($prod['reviews_count']) ? (int) $prod['reviews_count'] : 0;
+          $cardRating = !empty($prod['rating_avg']) ? (int) round($prod['rating_avg']) : ($cardRevCount > 0 ? 5 : 0);
+          $cardStars = ($cardRevCount > 0)
+            ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
+            : '☆☆☆☆☆';
           ?>
           <div class="product-card">
             <div class="product-card-media">
@@ -446,19 +291,16 @@ if (!empty($activeSlides)):
               </div>
             </div>
             <div class="product-card-info">
+              <?php if (!empty($brandName)): ?>
+                <div class="card-brand-tag"><?= htmlspecialchars($brandName) ?></div>
+              <?php endif; ?>
               <h3 class="product-title">
                 <a href="<?= url('product/' . urlencode($pSlug)) ?>"><?= htmlspecialchars($pTitle) ?></a>
               </h3>
-              <?php if ($reviewsCount > 0): ?>
-                <div class="product-rating">
-                  <div class="rating-stars">
-                    <?php for ($s = 1; $s <= 5; $s++): ?>
-                      <svg class="star-icon" viewBox="0 0 24 24" fill="<?= $s <= $ratingVal ? 'currentColor' : '#e2e8f0' ?>"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <?php endfor; ?>
-                  </div>
-                  <span class="rating-count">(<?= $reviewsCount ?>)</span>
-                </div>
-              <?php endif; ?>
+              <div class="card-rating-row">
+                <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
+                <span class="card-reviews-count">(<?= $cardRevCount > 0 ? $cardRevCount : 'no reviews' ?>)</span>
+              </div>
               <div class="product-price-row">
                 <span class="current-price">$<?= number_format($pPrice, 2) ?></span>
                 <?php if ($pCompare > $pPrice): ?>
@@ -474,72 +316,353 @@ if (!empty($activeSlides)):
 </section>
 
 <!-- ==========================================
-     TWIN PROMO BANNERS SECTION
+     TRUST / FEATURES & PROMO BANNER SECTION
      ========================================== -->
-<?php
-$activeTwins = array_filter($twinBanners ?? [], function ($b) {
-  return !empty($b['is_active']);
-});
-if (!empty($activeTwins)):
-  ?>
-<section class="twin-banners-section">
+<section class="features-bar-section">
   <div class="container">
-    <div class="twin-banners-grid">
+    <div class="features-trust-card">
       
-      <?php
-      foreach ($activeTwins as $card):
-        $cardImg = !empty($card['image_url']) ? $card['image_url'] : 'assets/images/no-image.svg';
-        if (!preg_match('~^(https?://|//|#)~i', $cardImg)) {
-          $cardImg = url($cardImg);
-        }
-        $cardBtnUrl = !empty($card['button_url']) ? (preg_match('~^(https?://|//|#)~i', $card['button_url']) ? $card['button_url'] : url($card['button_url'])) : url('category');
-        ?>
-      <div class="promo-banner-card">
-        <img src="<?= htmlspecialchars($cardImg) ?>" alt="<?= htmlspecialchars(image_alt_from_path($cardImg, strip_tags($card['title']))) ?>" class="promo-banner-bg" onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';">
-        <div class="promo-banner-content">
-          <h3 class="promo-banner-title"><?= $card['title'] ?></h3>
-          <?php if (!empty($card['subtitle'])): ?>
-          <p class="promo-banner-subtitle"><?= $card['subtitle'] ?></p>
-          <?php endif; ?>
-          <a href="<?= htmlspecialchars($cardBtnUrl) ?>" class="promo-banner-btn">
-            <?= htmlspecialchars(!empty($card['button_text']) ? $card['button_text'] : 'Shop Now') ?>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
+      <!-- Top Row: 5 Features (Horizontal Layout) -->
+      <div class="features-row">
+        
+        <!-- Feature 1: Fast Shipping -->
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="4" width="13" height="12" rx="1.5"></rect>
+              <path d="M15 8h4.5l3.5 4v4h-8V8z"></path>
+              <circle cx="6" cy="18.5" r="2.5"></circle>
+              <circle cx="18" cy="18.5" r="2.5"></circle>
+              <line x1="-1" y1="8" x2="2" y2="8"></line>
+              <line x1="-2" y1="11" x2="1" y2="11"></line>
+              <line x1="-1" y1="14" x2="2" y2="14"></line>
             </svg>
-          </a>
+          </div>
+          <div class="feature-text">
+            <h4 class="feature-title">Fast Shipping</h4>
+            <p class="feature-desc">We ship same day</p>
+          </div>
         </div>
+
+        <div class="feature-divider"></div>
+
+        <!-- Feature 2: Secure Checkout -->
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <h4 class="feature-title">Secure Checkout</h4>
+            <p class="feature-desc">SSL encrypted payments</p>
+          </div>
+        </div>
+
+        <div class="feature-divider"></div>
+
+        <!-- Feature 3: Lower Prices -->
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+              <circle cx="7" cy="7" r="1.5"></circle>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <h4 class="feature-title">Lower Prices</h4>
+            <p class="feature-desc">Price match guarantee</p>
+          </div>
+        </div>
+
+        <div class="feature-divider"></div>
+
+        <!-- Feature 4: Authentic Products -->
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76z"></path>
+              <polyline points="9 12 11 14 15 10"></polyline>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <h4 class="feature-title">Authentic Products</h4>
+            <p class="feature-desc">100% genuine brands</p>
+          </div>
+        </div>
+
+        <div class="feature-divider"></div>
+
+        <!-- Feature 5: Great Customer Service -->
+        <div class="feature-item">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+              <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+            </svg>
+          </div>
+          <div class="feature-text">
+            <h4 class="feature-title">Great Customer Service</h4>
+            <p class="feature-desc">Support when you need it</p>
+          </div>
+        </div>
+
       </div>
-      <?php endforeach; ?>
+
+      <!-- Center Divider Line with Dark Pill Indicator -->
+      <div class="features-trust-divider">
+        <span class="divider-notch"></span>
+      </div>
+
+      <!-- Bottom Area: Trust CTA Banner -->
+      <div class="features-trust-banner">
+        <h3 class="trust-banner-title">Your Trusted Vape Store for Premium Brands & Best Deals</h3>
+        <p class="trust-banner-desc">Shop top vape brands, authentic products, and unbeatable prices — all in one place at Infinity Vape Shop.</p>
+        <a href="<?= url('shop') ?>" class="trust-banner-btn">Shop Now &rarr;</a>
+      </div>
 
     </div>
   </div>
 </section>
-<?php endif; ?>
 
 <!-- ==========================================
-     SHOP DISPOSABLE VAPES (4x4 GRID - 16 CARDS)
+     SHOP BY BRAND SECTION
      ========================================== -->
-<section class="disposables-grid-section">
+<section class="shop-by-brand-section">
+  <div class="container">
+    <div class="brand-showcase-card">
+      
+      <!-- Section Header -->
+      <div class="section-header">
+        <h2 class="section-title">Shop by Brand</h2>
+      </div>
+
+      <?php
+      $brands = $brands ?? [];
+      $brandRows = [[], [], []];
+      foreach ($brands as $brandIndex => $brandRowItem) {
+        $brandRows[$brandIndex % 3][] = $brandRowItem;
+      }
+      ?>
+      <?php if (!empty($brands)): ?>
+      <div class="brand-marquee-list">
+        <?php foreach ($brandRows as $rowIndex => $rowBrands): ?>
+          <?php
+          if (empty($rowBrands)) {
+            continue;
+          }
+          $loopBrands = $rowBrands;
+          while (count($loopBrands) < 8) {
+            $loopBrands = array_merge($loopBrands, $rowBrands);
+          }
+          $marqueeDuration = max(100, count($loopBrands) * 8);
+          ?>
+          <div class="brand-marquee<?= $rowIndex === 1 ? ' is-reverse' : '' ?>">
+            <div class="brand-marquee-track" style="animation-duration: <?= $marqueeDuration ?>s;">
+              <?php for ($copy = 0; $copy < 2; $copy++): ?>
+                <div class="brand-marquee-group"<?= $copy === 1 ? ' aria-hidden="true"' : '' ?>>
+                  <?php foreach ($loopBrands as $b): ?>
+                    <?php
+                    $bSlug = $b['slug'] ?? '';
+                    $bName = $b['name'] ?? '';
+                    $bDesc = $b['description'] ?? 'Official Verified Vendor';
+                    $bLogo = !empty($b['logo_url']) ? $b['logo_url'] : 'assets/images/no-image.svg';
+                    if (!preg_match('~^(https?://|//|#)~i', $bLogo)) {
+                      $bLogo = url($bLogo);
+                    }
+                    ?>
+                    <a href="<?= \App\Models\Brand::getUrl($b) ?>" class="brand-item-card"<?= $copy === 1 ? ' tabindex="-1"' : '' ?>>
+                      <div class="brand-logo-wrap">
+                        <img src="<?= htmlspecialchars($bLogo) ?>" alt="<?= htmlspecialchars(image_alt_from_path($bLogo, $bName)) ?>" class="brand-logo-img" onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';">
+                      </div>
+                      <div class="brand-item-info">
+                        <h3 class="brand-item-name"><?= htmlspecialchars($bName) ?></h3>
+                        <p class="brand-item-desc"><?= htmlspecialchars($bDesc) ?></p>
+                      </div>
+                    </a>
+                  <?php endforeach; ?>
+                </div>
+              <?php endfor; ?>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </div>
+      <?php endif; ?>
+
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     SHOP VAPE JUICES (SLIDER - 6 CARDS PER ROW)
+     ========================================== -->
+<section class="products-showcase-section vape-juices-section">
   <div class="container">
     
-    <!-- Section Header -->
+    <!-- Section Header with Title & Navigation Controls -->
     <div class="products-section-header">
       <div class="products-header-left">
-        <h2 class="products-section-title">Disposable Vapes</h2>
-        <p class="products-section-subtitle">Pre-filled disposable vape devices with high puff counts.</p>
+        <h2 class="products-section-title">E-Liquids</h2>
       </div>
       <div class="products-header-right">
-        <a href="<?= url('disposable-vapes') ?>" class="view-all-link">
-          Shop All Disposables
+        <a href="<?= url('e-liquids') ?>" class="view-all-link">
+          View All
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </a>
+        <div class="slider-nav-arrows">
+          <button type="button" class="slider-arrow-btn prev-btn" aria-label="Previous">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="slider-arrow-btn next-btn" aria-label="Next">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
-        <!-- 6 Columns Grid (18 Cards) -->
-    <div class="disposables-grid">
+    <!-- Wrapper: Fixed Promo Card + Sliding Products Track -->
+    <div class="showcase-slider-wrapper">
+      
+      <!-- Fixed Promo Banner Card (Stays in its place while products slide) -->
+      <div class="showcase-promo-card salt-nic-promo-card">
+        <div class="promo-card-content">
+          <h3 class="promo-card-title">Top Selling Salt Nicotine</h3>
+          <p class="promo-card-desc">Smooth nicotine salt e-liquids for pod systems and low-wattage devices.</p>
+        </div>
+        <a href="<?= url('collection/nicotine-salt') ?>" class="promo-card-btn">
+          Shop Salt Nic E-Liquid
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Products Carousel Track (Slider) -->
+      <div class="products-grid">
+        <?php $vapeJuices = $vapeJuices ?? []; ?>
+        <?php if (!empty($vapeJuices)): ?>
+          <?php foreach ($vapeJuices as $prod): ?>
+            <?php
+            $pId = $prod['id'];
+            $pSlug = !empty($prod['slug']) ? $prod['slug'] : $pId;
+            $pTitle = $prod['title'] ?? $prod['name'] ?? '';
+            $pPrice = (float) ($prod['base_price'] ?? 0);
+            $pCompare = !empty($prod['compare_price']) ? (float) $prod['compare_price'] : 0;
+            $pImg = !empty($prod['featured_image']) && $prod['featured_image'] !== 'assets/images/vape-image.webp' ? $prod['featured_image'] : 'assets/images/no-image.svg';
+            if (!preg_match('~^(https?://|//|#)~i', $pImg)) {
+              $pImg = url($pImg);
+            }
+            $brandName = !empty($prod['brand']) ? $prod['brand'] : (!empty($prod['brand_name']) ? $prod['brand_name'] : '');
+            $cardRevCount = isset($prod['reviews_count']) ? (int) $prod['reviews_count'] : 0;
+            $cardRating = !empty($prod['rating_avg']) ? (int) round($prod['rating_avg']) : ($cardRevCount > 0 ? 5 : 0);
+            $cardStars = ($cardRevCount > 0)
+              ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
+              : '☆☆☆☆☆';
+            ?>
+            <div class="product-card">
+              <div class="product-card-media">
+                <?php
+                if ($pCompare > $pPrice):
+                  $pDiscPct = round((($pCompare - $pPrice) / $pCompare) * 100);
+                  ?>
+                  <div class="product-badges">
+                    <span class="badge badge-discount">-<?= $pDiscPct ?>%</span>
+                  </div>
+                <?php endif; ?>
+                <a href="<?= url('product/' . urlencode($pSlug)) ?>" class="product-img-wrap">
+                  <img src="<?= htmlspecialchars($pImg) ?>" alt="<?= htmlspecialchars(image_alt_from_path($pImg, $pTitle)) ?>" class="product-img juice-product-img" onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';">
+                </a>
+                <div class="product-action-wrap">
+                  <button type="button" class="btn-add-to-cart" data-id="<?= $pId ?>" data-title="<?= htmlspecialchars($pTitle) ?>" data-price="<?= number_format($pPrice, 2, '.', '') ?>" data-image="<?= htmlspecialchars($pImg) ?>">ADD TO CART</button>
+                </div>
+              </div>
+              <div class="product-card-info">
+                <?php if (!empty($brandName)): ?>
+                  <div class="card-brand-tag"><?= htmlspecialchars($brandName) ?></div>
+                <?php endif; ?>
+                <h3 class="product-title">
+                  <a href="<?= url('product/' . urlencode($pSlug)) ?>"><?= htmlspecialchars($pTitle) ?></a>
+                </h3>
+                <div class="card-rating-row">
+                  <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
+                  <span class="card-reviews-count">(<?= $cardRevCount > 0 ? $cardRevCount : 'no reviews' ?>)</span>
+                </div>
+                <div class="product-price-row">
+                  <span class="current-price">$<?= number_format($pPrice, 2) ?></span>
+                  <?php if ($pCompare > $pPrice): ?>
+                    <span class="old-price">$<?= number_format($pCompare, 2) ?></span>
+                  <?php endif; ?>
+                </div>
+              </div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </div>
+    </div> <!-- end .showcase-slider-wrapper -->
+  </div>
+</section>
+
+<!-- ==========================================
+     SHOP DISPOSABLE VAPES SECTION (SLIDER - 6 CARDS PER ROW)
+     ========================================== -->
+<section class="products-showcase-section disposables-showcase-section">
+  <div class="container">
+    
+    <!-- Section Header with Title & Navigation Controls -->
+    <div class="products-section-header">
+      <div class="products-header-left">
+        <h2 class="products-section-title">Disposable Vapes</h2>
+      </div>
+      <div class="products-header-right">
+        <a href="<?= url('disposable-vapes') ?>" class="view-all-link">
+          View All
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </a>
+        <div class="slider-nav-arrows">
+          <button type="button" class="slider-arrow-btn prev-btn" aria-label="Previous">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="slider-arrow-btn next-btn" aria-label="Next">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Wrapper: Fixed Promo Card + Sliding Products Track -->
+    <div class="showcase-slider-wrapper">
+      
+      <!-- Fixed Promo Banner Card (Stays in its place while products slide) -->
+      <div class="showcase-promo-card disposables-promo-card">
+        <div class="promo-card-content">
+          <h3 class="promo-card-title">Top Selling Disposables</h3>
+          <p class="promo-card-desc">Long-lasting puffs, rich flavor, and the biggest names in disposables.</p>
+        </div>
+        <a href="<?= url('disposable-vapes') ?>" class="promo-card-btn">
+          Shop Disposable Vapes
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Products Carousel Track (Slider) -->
+      <div class="products-grid">
       <?php $disposableVapes = $disposableVapes ?? []; ?>
       <?php if (!empty($disposableVapes)): ?>
         <?php foreach ($disposableVapes as $prod): ?>
@@ -553,13 +676,24 @@ if (!empty($activeTwins)):
           if (!preg_match('~^(https?://|//|#)~i', $pImg)) {
             $pImg = url($pImg);
           }
-          $ratingVal = round((float) ($prod['rating_avg'] ?? 5));
-          $reviewsCount = (int) ($prod['reviews_count'] ?? 0);
+          $brandName = !empty($prod['brand']) ? $prod['brand'] : (!empty($prod['brand_name']) ? $prod['brand_name'] : '');
+          $cardRevCount = isset($prod['reviews_count']) ? (int) $prod['reviews_count'] : 0;
+          $cardRating = !empty($prod['rating_avg']) ? (int) round($prod['rating_avg']) : ($cardRevCount > 0 ? 5 : 0);
+          $cardStars = ($cardRevCount > 0)
+            ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
+            : '☆☆☆☆☆';
           $isUsa = (!empty($prod['tags']) && stripos($prod['tags'], 'USA') !== false);
           ?>
           <div class="product-card">
             <div class="product-card-media">
-              <?php if ($isUsa): ?>
+              <?php
+              if ($pCompare > $pPrice):
+                $pDiscPct = round((($pCompare - $pPrice) / $pCompare) * 100);
+                ?>
+                <div class="product-badges">
+                  <span class="badge badge-discount">-<?= $pDiscPct ?>%</span>
+                </div>
+              <?php elseif ($isUsa): ?>
                 <div class="product-badges">
                   <span class="badge badge-usa">
                     <svg viewBox="0 0 16 12" width="12" height="9" style="border-radius:1px;"><rect width="16" height="12" fill="#b22234"/><rect y="1.85" width="16" height="1.85" fill="#fff"/><rect y="5.54" width="16" height="1.85" fill="#fff"/><rect y="9.23" width="16" height="1.85" fill="#fff"/><rect width="6.4" height="6.46" fill="#3c3b6e"/></svg>
@@ -575,19 +709,16 @@ if (!empty($activeTwins)):
               </div>
             </div>
             <div class="product-card-info">
+              <?php if (!empty($brandName)): ?>
+                <div class="card-brand-tag"><?= htmlspecialchars($brandName) ?></div>
+              <?php endif; ?>
               <h3 class="product-title">
                 <a href="<?= url('product/' . urlencode($pSlug)) ?>"><?= htmlspecialchars($pTitle) ?></a>
               </h3>
-              <?php if ($reviewsCount > 0): ?>
-                <div class="product-rating">
-                  <div class="rating-stars">
-                    <?php for ($s = 1; $s <= 5; $s++): ?>
-                      <svg class="star-icon" viewBox="0 0 24 24" fill="<?= $s <= $ratingVal ? 'currentColor' : '#e2e8f0' ?>"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <?php endfor; ?>
-                  </div>
-                  <span class="rating-count">(<?= $reviewsCount ?>)</span>
-                </div>
-              <?php endif; ?>
+              <div class="card-rating-row">
+                <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
+                <span class="card-reviews-count">(<?= $cardRevCount > 0 ? $cardRevCount : 'no reviews' ?>)</span>
+              </div>
               <div class="product-price-row">
                 <span class="current-price">$<?= number_format($pPrice, 2) ?></span>
                 <?php if ($pCompare > $pPrice): ?>
@@ -599,118 +730,64 @@ if (!empty($activeTwins)):
         <?php endforeach; ?>
       <?php endif; ?>
     </div>
+    </div> <!-- end .showcase-slider-wrapper -->
   </div>
 </section>
 
-<!-- ==========================================
-     SHOP VAPE JUICES (1 ROW - 6 CARDS)
-     ========================================== -->
-<section class="disposables-grid-section vape-juices-section">
-  <div class="container">
-    
-    <!-- Section Header -->
-    <div class="products-section-header">
-      <div class="products-header-left">
-        <h2 class="products-section-title">E-Liquids</h2>
-        <p class="products-section-subtitle">E-liquids in nicotine salt, freebase and zero-nic options.</p>
-      </div>
-      <div class="products-header-right">
-        <a href="<?= url('e-liquids') ?>" class="view-all-link">
-          Shop All E-Liquids
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="9 18 15 12 9 6"></polyline>
-          </svg>
-        </a>
-      </div>
-    </div>
-
-    <!-- 6 Columns Grid (6 Cards) -->
-    <div class="disposables-grid">
-      <?php $vapeJuices = $vapeJuices ?? []; ?>
-      <?php if (!empty($vapeJuices)): ?>
-        <?php foreach ($vapeJuices as $prod): ?>
-          <?php
-          $pId = $prod['id'];
-          $pSlug = !empty($prod['slug']) ? $prod['slug'] : $pId;
-          $pTitle = $prod['title'] ?? $prod['name'] ?? '';
-          $pPrice = (float) ($prod['base_price'] ?? 0);
-          $pCompare = !empty($prod['compare_price']) ? (float) $prod['compare_price'] : 0;
-          $pImg = !empty($prod['featured_image']) && $prod['featured_image'] !== 'assets/images/vape-image.webp' ? $prod['featured_image'] : 'assets/images/no-image.svg';
-          if (!preg_match('~^(https?://|//|#)~i', $pImg)) {
-            $pImg = url($pImg);
-          }
-          $ratingVal = round((float) ($prod['rating_avg'] ?? 5));
-          $reviewsCount = (int) ($prod['reviews_count'] ?? 0);
-          ?>
-          <div class="product-card">
-            <div class="product-card-media">
-              <?php
-              if ($pCompare > $pPrice):
-                $pDiscPct = round((($pCompare - $pPrice) / $pCompare) * 100);
-                ?>
-                <div class="product-badges">
-                  <span class="badge badge-discount">-<?= $pDiscPct ?>%</span>
-                </div>
-              <?php endif; ?>
-              <a href="<?= url('product/' . urlencode($pSlug)) ?>" class="product-img-wrap">
-                <img src="<?= htmlspecialchars($pImg) ?>" alt="<?= htmlspecialchars(image_alt_from_path($pImg, $pTitle)) ?>" class="product-img juice-product-img" onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';">
-              </a>
-              <div class="product-action-wrap">
-                <button type="button" class="btn-add-to-cart" data-id="<?= $pId ?>" data-title="<?= htmlspecialchars($pTitle) ?>" data-price="<?= number_format($pPrice, 2, '.', '') ?>" data-image="<?= htmlspecialchars($pImg) ?>">ADD TO CART</button>
-              </div>
-            </div>
-            <div class="product-card-info">
-              <h3 class="product-title">
-                <a href="<?= url('product/' . urlencode($pSlug)) ?>"><?= htmlspecialchars($pTitle) ?></a>
-              </h3>
-              <?php if ($reviewsCount > 0): ?>
-                <div class="product-rating">
-                  <div class="rating-stars">
-                    <?php for ($s = 1; $s <= 5; $s++): ?>
-                      <svg class="star-icon" viewBox="0 0 24 24" fill="<?= $s <= $ratingVal ? 'currentColor' : '#e2e8f0' ?>"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <?php endfor; ?>
-                  </div>
-                  <span class="rating-count">(<?= $reviewsCount ?>)</span>
-                </div>
-              <?php endif; ?>
-              <div class="product-price-row">
-                <span class="current-price">$<?= number_format($pPrice, 2) ?></span>
-                <?php if ($pCompare > $pPrice): ?>
-                  <span class="old-price">$<?= number_format($pCompare, 2) ?></span>
-                <?php endif; ?>
-              </div>
-            </div>
-          </div>
-        <?php endforeach; ?>
-      <?php endif; ?>
-    </div>
-  </div>
-</section>
 
 <!-- ==========================================
-     SHOP NICOTINE POUCHES (1 ROW - 6 CARDS)
+     SHOP NICOTINE POUCHES (SLIDER - 6 CARDS PER ROW)
      ========================================== -->
-<section class="disposables-grid-section pouches-section">
+<section class="products-showcase-section pouches-section">
   <div class="container">
     
-    <!-- Section Header -->
+    <!-- Section Header with Title & Navigation Controls -->
     <div class="products-section-header">
       <div class="products-header-left">
         <h2 class="products-section-title">Nicotine Pouches</h2>
-        <p class="products-section-subtitle">Tobacco-free nicotine pouches from ZYN, VELO and more.</p>
       </div>
       <div class="products-header-right">
         <a href="<?= url('nicotine-pouches') ?>" class="view-all-link">
-          Shop All Pouches
+          View All
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </a>
+        <div class="slider-nav-arrows">
+          <button type="button" class="slider-arrow-btn prev-btn" aria-label="Previous">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="15 18 9 12 15 6"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="slider-arrow-btn next-btn" aria-label="Next">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- 6 Columns Grid (6 Cards) -->
-    <div class="disposables-grid">
+    <!-- Wrapper: Fixed Promo Card + Sliding Products Track -->
+    <div class="showcase-slider-wrapper">
+      
+      <!-- Fixed Promo Banner Card (Stays in its place while products slide) -->
+      <div class="showcase-promo-card pouches-promo-card">
+        <div class="promo-card-content">
+          <h3 class="promo-card-title">Top Selling Nicotine Pouches</h3>
+          <p class="promo-card-desc">Smoke-free, spit-free nicotine satisfaction in a variety of strengths & flavors.</p>
+        </div>
+        <a href="<?= url('nicotine-pouches') ?>" class="promo-card-btn">
+          Shop Nicotine Pouches
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </a>
+      </div>
+
+      <!-- Products Carousel Track (Slider) -->
+      <div class="products-grid">
       <?php $nicotinePouches = $nicotinePouches ?? []; ?>
       <?php if (!empty($nicotinePouches)): ?>
         <?php foreach ($nicotinePouches as $prod): ?>
@@ -724,8 +801,12 @@ if (!empty($activeTwins)):
           if (!preg_match('~^(https?://|//|#)~i', $pImg)) {
             $pImg = url($pImg);
           }
-          $ratingVal = round((float) ($prod['rating_avg'] ?? 5));
-          $reviewsCount = (int) ($prod['reviews_count'] ?? 0);
+          $brandName = !empty($prod['brand']) ? $prod['brand'] : (!empty($prod['brand_name']) ? $prod['brand_name'] : '');
+          $cardRevCount = isset($prod['reviews_count']) ? (int) $prod['reviews_count'] : 0;
+          $cardRating = !empty($prod['rating_avg']) ? (int) round($prod['rating_avg']) : ($cardRevCount > 0 ? 5 : 0);
+          $cardStars = ($cardRevCount > 0)
+            ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
+            : '☆☆☆☆☆';
           ?>
           <div class="product-card">
             <div class="product-card-media">
@@ -745,19 +826,16 @@ if (!empty($activeTwins)):
               </div>
             </div>
             <div class="product-card-info">
+              <?php if (!empty($brandName)): ?>
+                <div class="card-brand-tag"><?= htmlspecialchars($brandName) ?></div>
+              <?php endif; ?>
               <h3 class="product-title">
                 <a href="<?= url('product/' . urlencode($pSlug)) ?>"><?= htmlspecialchars($pTitle) ?></a>
               </h3>
-              <?php if ($reviewsCount > 0): ?>
-                <div class="product-rating">
-                  <div class="rating-stars">
-                    <?php for ($s = 1; $s <= 5; $s++): ?>
-                      <svg class="star-icon" viewBox="0 0 24 24" fill="<?= $s <= $ratingVal ? 'currentColor' : '#e2e8f0' ?>"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
-                    <?php endfor; ?>
-                  </div>
-                  <span class="rating-count">(<?= $reviewsCount ?>)</span>
-                </div>
-              <?php endif; ?>
+              <div class="card-rating-row">
+                <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
+                <span class="card-reviews-count">(<?= $cardRevCount > 0 ? $cardRevCount : 'no reviews' ?>)</span>
+              </div>
               <div class="product-price-row">
                 <span class="current-price">$<?= number_format($pPrice, 2) ?></span>
                 <?php if ($pCompare > $pPrice): ?>
@@ -769,27 +847,254 @@ if (!empty($activeTwins)):
         <?php endforeach; ?>
       <?php endif; ?>
     </div>
+    </div> <!-- end .showcase-slider-wrapper -->
   </div>
 </section>
 
 <!-- ==========================================
      SEO TRUSTED VAPE STORE CONTENT SECTION
      ========================================== -->
-<?php if (!isset($seoContent['is_active']) || !empty($seoContent['is_active'])): ?>
-<section class="store-seo-content-section">
-  <div class="container">
-    <div class="seo-content-wrapper">
-      <?php if (!empty($seoContent['title'])): ?>
-      <h2 class="seo-content-title"><?= htmlspecialchars($seoContent['title']) ?></h2>
-      <?php endif; ?>
+<!--<?php if (!isset($seoContent['is_active']) || !empty($seoContent['is_active'])): ?>-->
+<!--<section class="store-seo-content-section">-->
+<!--  <div class="container">-->
+<!--    <div class="seo-content-wrapper">-->
+<!--      <?php if (!empty($seoContent['title'])): ?>-->
+<!--      <h2 class="seo-content-title"><?= htmlspecialchars($seoContent['title']) ?></h2>-->
+<!--      <?php endif; ?>-->
 
-      <div class="seo-content-body">
-        <?= $seoContent['content'] ?? '' ?>
-      </div>
+<!--      <div class="seo-content-body">-->
+<!--        <?= $seoContent['content'] ?? '' ?>-->
+<!--      </div>-->
+<!--    </div>-->
+<!--  </div>-->
+<!--</section>-->
+<!--<?php endif; ?>-->
+
+<!-- ==========================================
+     TOP SELLING BRANDS SECTION
+     ========================================== -->
+<section class="top-selling-brands-section">
+  <div class="container">
+    <div class="top-brands-header">
+      <h2 class="top-brands-title">Top Selling Brands</h2>
+    </div>
+    <div class="top-brands-grid">
+      <?php
+      $topSellingBrands = [
+        [
+          'name' => 'Geek Bar',
+          'slug' => 'geek-bar',
+          'logo' => 'assets/images/brands/geek-bar-top.png',
+        ],
+        [
+          'name' => 'Lost Mary',
+          'slug' => 'lost-mary',
+          'logo' => 'assets/images/brands/lost-mary-top.png',
+        ],
+        [
+          'name' => 'Raz Vape',
+          'slug' => 'raz',
+          'logo' => 'assets/images/brands/raz-top.png',
+        ],
+        [
+          'name' => 'Flum',
+          'slug' => 'flum-vapes',
+          'logo' => 'assets/images/brands/flum-top.png',
+        ],
+        [
+          'name' => 'Pod Juice',
+          'slug' => 'pod-juice',
+          'logo' => 'assets/images/brands/pod-juice-top.png',
+        ],
+      ];
+      ?>
+      <?php foreach ($topSellingBrands as $tb): ?>
+        <?php
+        $tbUrl = \App\Models\Brand::getUrl($tb['slug']);
+        $tbLogo = url($tb['logo']);
+        ?>
+        <a href="<?= htmlspecialchars($tbUrl) ?>" class="top-brand-card" title="<?= htmlspecialchars($tb['name']) ?>">
+          <div class="top-brand-logo-wrap">
+            <img src="<?= htmlspecialchars($tbLogo) ?>" alt="<?= htmlspecialchars($tb['name']) ?>" class="top-brand-logo" onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';">
+          </div>
+          <span class="top-brand-name"><?= htmlspecialchars($tb['name']) ?></span>
+        </a>
+      <?php endforeach; ?>
     </div>
   </div>
 </section>
-<?php endif; ?>
+
+<!-- ==========================================
+     CUSTOMER REVIEWS / TRUST SECTION
+     ========================================== -->
+<?php
+$topMiniReviews = [
+  ['name' => 'Betty Perkins', 'time' => '3 days ago', 'text' => 'Awesome and fast!'],
+  ['name' => 'Barbara Barger', 'time' => '5 days ago', 'text' => 'Perfect fast shipping and no issues'],
+  ['name' => 'Andrew Harris', 'time' => '5 days ago', 'text' => 'Fast service!'],
+  ['name' => 'Justine Homes', 'time' => '6 days ago', 'text' => 'Fast service!'],
+];
+$featuredReviews = [
+  [
+    'title' => 'Easy smooth transaction',
+    'body' => 'Ordering was fast and my order arrived quicker than I expected. Everything was genuine and fresh packed.',
+    'name' => 'Michael B.',
+    'time' => '4 days ago',
+  ],
+  [
+    'title' => 'Always has my products in stock',
+    'body' => "I've been shopping here for over a year - they always have the flavors and brands I want at the best prices.",
+    'name' => 'Sarah L.',
+    'time' => '1 week ago',
+  ],
+];
+$starSvg = '<svg class="review-star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.75l3.09 6.26 6.91 1-5 4.87 1.18 6.88L12 17.52l-6.18 3.24 1.18-6.88-5-4.87 6.91-1L12 1.75z"/></svg>';
+?>
+<section class="home-reviews-section" id="customer-reviews">
+  <div class="container">
+    <div class="home-reviews-inner">
+
+      <!-- Top Row: 4 Compact Verified Review Cards -->
+      <div class="reviews-top-grid">
+        <?php foreach ($topMiniReviews as $rev): ?>
+          <article class="review-mini-card">
+            <div class="review-mini-head">
+              <div class="review-stars-row" aria-label="5 out of 5 stars">
+                <?= str_repeat($starSvg, 5) ?>
+              </div>
+              <span class="review-verified-label">Verified</span>
+            </div>
+            <h3 class="review-mini-author"><?= htmlspecialchars($rev['name']) ?></h3>
+            <span class="review-mini-time"><?= htmlspecialchars($rev['time']) ?></span>
+            <p class="review-mini-text"><?= htmlspecialchars($rev['text']) ?></p>
+          </article>
+        <?php endforeach; ?>
+      </div>
+
+      <!-- Center Note -->
+      <p class="reviews-filter-note">Showing our 4 &amp; 5 star reviews</p>
+
+      <!-- Bottom Row: 1 Summary Rating Card + 2 Featured Review Cards -->
+      <div class="reviews-bottom-grid">
+
+        <!-- Summary Rating Card -->
+        <div class="review-summary-card">
+          <div class="review-summary-inner">
+            <h2 class="review-summary-heading">Excellent</h2>
+            <div class="review-rating-boxes" aria-label="5 out of 5 rating">
+              <?php for ($i = 0; $i < 5; $i++): ?>
+                <span class="review-rating-box">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.75l3.09 6.26 6.91 1-5 4.87 1.18 6.88L12 17.52l-6.18 3.24 1.18-6.88-5-4.87 6.91-1L12 1.75z"/></svg>
+                </span>
+              <?php endfor; ?>
+            </div>
+            <p class="review-summary-count">Based on <strong>8,554 reviews</strong></p>
+            <div class="review-trust-brand">
+              <span class="review-brand-mark">INFINITY</span>
+              <span class="review-brand-divider" aria-hidden="true"></span>
+              <span class="review-brand-platform">Trustpilot</span>
+            </div>
+            <a href="#customer-reviews" class="review-summary-link">
+              See all reviews on Trustpilot
+              <span class="review-link-arrow" aria-hidden="true">&rarr;</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- 2 Featured Detailed Review Cards -->
+        <?php foreach ($featuredReviews as $fRev): ?>
+          <article class="review-featured-card">
+            <div class="review-featured-body">
+              <div class="review-stars-row review-stars-lg" aria-label="5 out of 5 stars">
+                <?= str_repeat($starSvg, 5) ?>
+              </div>
+              <h3 class="review-featured-title"><?= htmlspecialchars($fRev['title']) ?></h3>
+              <p class="review-featured-text"><?= htmlspecialchars($fRev['body']) ?></p>
+            </div>
+            <div class="review-featured-footer">
+              <span class="review-featured-author"><?= htmlspecialchars($fRev['name']) ?></span>
+              <span class="review-featured-time"><?= htmlspecialchars($fRev['time']) ?></span>
+            </div>
+          </article>
+        <?php endforeach; ?>
+
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ==========================================
+     REWARDS PROGRAM & FREE SHIPPING CARDS
+     ========================================== -->
+<?php
+$rewardsCards = [
+  [
+    'title_prefix' => 'Join The ',
+    'title_accent' => 'Infinity',
+    'title_suffix' => ' Rewards Program',
+    'desc' => 'Join for free and earn up to 8% cash back on every order with exclusive discounts and birthday rewards.',
+    'btn_label' => 'JOIN NOW',
+    'icon' => 'gift',
+  ],
+  [
+    'title_prefix' => 'Redeem Points for ',
+    'title_accent' => 'Free Shipping',
+    'title_suffix' => '',
+    'desc' => 'Use 1,000 Infinity Rewards points to get free shipping and waive the Adult Signature fee on your next order.',
+    'btn_label' => 'REDEEM POINTS',
+    'icon' => 'truck',
+  ],
+];
+?>
+<section class="rewards-promo-section">
+  <div class="container">
+    <div class="rewards-promo-grid">
+      <?php foreach ($rewardsCards as $rCard): ?>
+      <div class="rewards-promo-card">
+        <div class="rewards-card-icon-wrap" aria-hidden="true">
+          <?php if ($rCard['icon'] === 'gift'): ?>
+            <svg class="rewards-card-svg" viewBox="0 0 64 64" fill="none">
+              <rect x="13" y="29" width="32" height="23" rx="2.5" stroke="#0b2546" stroke-width="2.6"/>
+              <rect x="10" y="21" width="38" height="8" rx="2" stroke="#0b2546" stroke-width="2.6"/>
+              <line x1="29" y1="21" x2="29" y2="52" stroke="#0b2546" stroke-width="2.6"/>
+              <path d="M29 21C29 21 22 12 18 15C14.5 17.5 21 21 29 21Z" stroke="#0b2546" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M29 21C29 21 36 12 40 15C43.5 17.5 37 21 29 21Z" stroke="#0b2546" stroke-width="2.5" stroke-linejoin="round"/>
+              <line x1="49" y1="15" x2="54" y2="9" stroke="#077cfc" stroke-width="2.6" stroke-linecap="round"/>
+              <line x1="51" y1="21" x2="57" y2="19" stroke="#077cfc" stroke-width="2.6" stroke-linecap="round"/>
+              <line x1="44" y1="12" x2="45" y2="6" stroke="#077cfc" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          <?php else: ?>
+            <svg class="rewards-card-svg" viewBox="0 0 64 64" fill="none">
+              <path d="M21 20H40V42H21V20Z" stroke="#0b2546" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M40 26H49.5L55 32.5V42H40V26Z" stroke="#0b2546" stroke-width="2.6" stroke-linejoin="round"/>
+              <path d="M44 29.5H49L52.5 33.5H44V29.5Z" stroke="#0b2546" stroke-width="2" stroke-linejoin="round"/>
+              <circle cx="28" cy="43.5" r="4.2" fill="#ffffff" stroke="#0b2546" stroke-width="2.6"/>
+              <circle cx="47.5" cy="43.5" r="4.2" fill="#ffffff" stroke="#0b2546" stroke-width="2.6"/>
+              <line x1="7" y1="26" x2="16" y2="26" stroke="#077cfc" stroke-width="2.6" stroke-linecap="round"/>
+              <line x1="5" y1="32" x2="16" y2="32" stroke="#077cfc" stroke-width="2.6" stroke-linecap="round"/>
+              <line x1="9" y1="38" x2="16" y2="38" stroke="#077cfc" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+          <?php endif; ?>
+        </div>
+        <div class="rewards-card-body">
+          <h3 class="rewards-card-title"><?= htmlspecialchars($rCard['title_prefix']) ?><span class="rewards-card-accent"><?= htmlspecialchars($rCard['title_accent']) ?></span><?= htmlspecialchars($rCard['title_suffix']) ?></h3>
+          <p class="rewards-card-desc"><?= htmlspecialchars($rCard['desc']) ?></p>
+          <a href="javascript:void(0);" class="rewards-card-btn">
+            <span><?= htmlspecialchars($rCard['btn_label']) ?></span>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="13 6 19 12 13 18"></polyline>
+            </svg>
+          </a>
+        </div>
+      </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
+
 
 <!-- ==========================================
      FROM OUR BLOG SECTION
@@ -801,31 +1106,18 @@ if (!empty($activeTwins)):
     <div class="products-section-header">
       <div class="products-header-left">
         <h2 class="products-section-title">From Our Blog</h2>
-        <p class="products-section-subtitle">Expert guides, reviews, and the latest vaping news.</p>
       </div>
       <div class="products-header-right">
         <a href="<?= url('blog') ?>" class="view-all-link">
-          Read All Posts
+          View All
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
             <polyline points="9 18 15 12 9 6"></polyline>
           </svg>
         </a>
-        <div class="slider-nav-arrows">
-          <button type="button" class="slider-arrow-btn prev-btn blog-prev-btn" aria-label="Previous">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="15 18 9 12 15 6"></polyline>
-            </svg>
-          </button>
-          <button type="button" class="slider-arrow-btn next-btn blog-next-btn" aria-label="Next">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="9 18 15 12 9 6"></polyline>
-            </svg>
-          </button>
-        </div>
       </div>
     </div>
 
-    <!-- Blog Cards Grid / Slider Track -->
+    <!-- Blog Cards Grid (4 Columns) -->
     <div class="blog-cards-grid">
       <?php $latestBlogs = $latestBlogs ?? []; ?>
       <?php if (!empty($latestBlogs)): ?>

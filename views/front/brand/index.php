@@ -253,7 +253,7 @@ include dirname(__DIR__) . '/includes/header.php';
 .brands-page-subtitle {
   font-size: 0.95rem;
   line-height: 1.6;
-  color: #64748b;
+  color: #1f2937;
   max-width: 680px;
   margin: 0 auto 20px;
 }
@@ -452,7 +452,7 @@ include dirname(__DIR__) . '/includes/header.php';
   font-weight: 500;
   line-height: 1.4;
   letter-spacing: 0;
-  color: #64748b;
+  color: #1f2937;
   vertical-align: middle;
 }
 
@@ -480,7 +480,7 @@ include dirname(__DIR__) . '/includes/header.php';
 .brand-letter-count {
   font-size: 0.88rem;
   font-weight: 600;
-  color: #64748b;
+  color: #1f2937;
   letter-spacing: 0.01em;
 }
 

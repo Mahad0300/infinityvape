@@ -335,22 +335,57 @@ $collections = !empty($allCols) ? array_column($allCols, 'name') : ['E-Liquids',
 
       <!-- 7. Specifications Card -->
       <div class="admin-card">
-        <div class="admin-card-header d-flex justify-between align-center">
+        <div class="admin-card-header">
           <div>
             <h2 class="admin-card-title">Specifications</h2>
-            <p class="form-help-text">Configure detailed specification rows for the More Information tab. If no specifications are added, the More Information tab will not appear on the website.</p>
+            <p class="form-help-text">Paste a specification table (from Excel, Google Docs, Word, or any site) or write custom specs for the More Information tab. If left empty, the More Information tab will not appear on the website.</p>
           </div>
-          <button type="button" class="btn-admin btn-admin-secondary btn-admin-sm" id="btnAddSpecRow">
-            <span>+ Add Specification</span>
-          </button>
         </div>
         <div class="admin-card-body">
-          <div id="specsContainer"></div>
-          <div id="emptySpecsNotice" style="padding: 16px; text-align: center; border: 1px dashed var(--border-color); border-radius: 8px; background: #fafbfc; color: #64748b; font-size: 13px;">
-            No custom detailed specs added yet. If left empty, the More Information tab will be hidden on the storefront. Click "+ Add Specification" above to add custom specs.
+          <div class="admin-form-group mb-0">
+            <div class="rich-text-editor">
+              <div class="rte-toolbar">
+                <select class="rte-format-select" title="Heading Size / Paragraph">
+                  <option value="p">Paragraph</option>
+                  <option value="h1">Heading 1 (H1)</option>
+                  <option value="h2">Heading 2 (H2)</option>
+                  <option value="h3">Heading 3 (H3)</option>
+                  <option value="h4">Heading 4 (H4)</option>
+                  <option value="h5">Heading 5 (H5)</option>
+                  <option value="h6">Heading 6 (H6)</option>
+                </select>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="bold" title="Bold"><strong>B</strong></button>
+                <button type="button" data-command="italic" title="Italic"><em>I</em></button>
+                <button type="button" data-command="underline" title="Underline"><u>U</u></button>
+                <button type="button" data-command="highlight" title="Highlight Text" class="rte-btn-highlight"><span class="highlight-swatch"></span> Highlight</button>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="insertUnorderedList" title="Bullet List">• Bullets</button>
+                <button type="button" data-command="insertOrderedList" title="Numbered List">1. Numbers</button>
+                <button type="button" data-command="insertTable" title="Insert 2-Column Spec Table">⊞ Table</button>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="createLink" title="Insert Link">🔗 Link</button>
+                <button type="button" data-command="unlink" title="Remove Link">Unlink</button>
+                <button type="button" data-command="removeFormat" title="Clear Formatting">Tx Clear</button>
+              </div>
+              <div class="rte-editor-content" contenteditable="true" data-placeholder="Copy &amp; paste your specification table here, or click ⊞ Table to insert a table..."></div>
+              <textarea name="specifications_content" class="d-none"></textarea>
+            </div>
+            <p class="form-help-text mt-xs">Tip: Simply copy-paste any table here — it will automatically render as a clean styled table in the storefront More Information tab.</p>
           </div>
         </div>
       </div>
+      <style>
+        .rte-editor-content table { width: 100%; border-collapse: collapse; margin: 10px 0; border: 1px solid #1e293b; background: #ffffff; }
+        .rte-editor-content th, .rte-editor-content td { border: 1px solid #1e293b; padding: 12px 14px; text-align: left; vertical-align: middle; font-size: 13.5px; color: #1f2937 !important; background: #ffffff; }
+        .rte-editor-content thead th, .rte-editor-content thead td { text-align: center; font-weight: 700; color: #111827 !important; }
+      </style>
 
       <!-- 8. Customer Reviews Card -->
       <div class="admin-card">

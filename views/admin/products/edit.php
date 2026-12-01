@@ -13,11 +13,20 @@ $collections = !empty($allCols) ? array_column($allCols, 'name') : ['E-Liquids',
 
 // Dynamic Product Data from Database
 $prodId = (int) ($product['id'] ?? $product_id ?? 1);
+$initialSpecsHtml = $product['specifications_content'] ?? '';
+if (empty(trim(strip_tags($initialSpecsHtml))) && !empty($specs)) {
+  $legacySpecRows = '';
+  foreach ($specs as $sp) {
+    $legacySpecRows .= '<tr><th>' . htmlspecialchars($sp['spec_key'] ?? '') . '</th><td>' . htmlspecialchars($sp['spec_value'] ?? '') . '</td></tr>';
+  }
+  $initialSpecsHtml = '<table><tbody>' . $legacySpecRows . '</tbody></table>';
+}
 $product_data = [
   'id' => $prodId,
   'title' => $product['title'] ?? $product['name'] ?? '',
   'short_desc' => $product['short_desc'] ?? '',
   'description' => $product['long_desc'] ?? $product['description'] ?? '',
+  'specifications_content' => $initialSpecsHtml,
   'related_posts_content' => $product['related_posts_content'] ?? '',
   'price' => (string) ($product['base_price'] ?? $product['price'] ?? '0.00'),
   'compare_price' => (string) ($product['compare_price'] ?? ''),
@@ -147,6 +156,9 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
 .rte-editor-content li { margin-bottom: 4px; }
 .rte-editor-content a { color: #f25c27 !important; text-decoration: underline; font-weight: 600; }
 .rte-editor-content mark, .rte-editor-content .rte-highlight { background-color: #fef08a !important; padding: 1px 3px; border-radius: 2px; color: #082142 !important; }
+.rte-editor-content table { width: 100%; border-collapse: collapse; margin: 10px 0; border: 1px solid #1e293b; background: #ffffff; }
+.rte-editor-content th, .rte-editor-content td { border: 1px solid #1e293b; padding: 12px 14px; text-align: left; vertical-align: middle; font-size: 13.5px; color: #1f2937 !important; background: #ffffff; }
+.rte-editor-content thead th, .rte-editor-content thead td { text-align: center; font-weight: 700; color: #111827 !important; }
 </style>
 
 <!-- Title & Action Bar -->
@@ -548,29 +560,49 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
 
       <!-- 7. Specifications Card -->
       <div class="admin-card">
-        <div class="admin-card-header d-flex justify-between align-center">
+        <div class="admin-card-header">
           <div>
             <h2 class="admin-card-title">Specifications</h2>
-            <p class="form-help-text">Configure detailed specification rows for the More Information tab. If no specifications are added, the More Information tab will not appear on the website.</p>
+            <p class="form-help-text">Paste a specification table (from Excel, Google Docs, Word, or any site) or write custom specs for the More Information tab. If left empty, the More Information tab will not appear on the website.</p>
           </div>
-          <button type="button" class="btn-admin btn-admin-secondary btn-admin-sm" id="btnAddSpecRow">
-            <span>+ Add Specification</span>
-          </button>
         </div>
         <div class="admin-card-body">
-          <div id="specsContainer">
-            <?php if (!empty($specs)): ?>
-              <?php foreach ($specs as $sIdx => $sp): ?>
-                <div class="spec-input-row" style="display: flex; gap: 12px; margin-bottom: 10px; align-items: center;">
-                  <input type="text" name="specs[<?= $sIdx ?>][key]" class="admin-form-input" style="flex: 1;" placeholder="Spec name (e.g. Coil Technology)" value="<?= htmlspecialchars($sp['spec_key']) ?>" required>
-                  <input type="text" name="specs[<?= $sIdx ?>][value]" class="admin-form-input" style="flex: 1.5;" placeholder="Value (e.g. Dual Mesh 0.8 ohm)" value="<?= htmlspecialchars($sp['spec_value']) ?>" required>
-                  <button type="button" class="btn-remove-spec-row" title="Delete specification" style="background: none; border: none; color: #ef4444; font-size: 20px; cursor: pointer; padding: 2px 8px;">&times;</button>
-                </div>
-              <?php endforeach; ?>
-            <?php endif; ?>
-          </div>
-          <div id="emptySpecsNotice" style="<?= !empty($specs) ? 'display: none;' : '' ?> padding: 16px; text-align: center; border: 1px dashed var(--border-color); border-radius: 8px; background: #fafbfc; color: #64748b; font-size: 13px;">
-            No custom detailed specs added yet. If left empty, the More Information tab will be hidden on the storefront. Click "+ Add Specification" above to add custom specs.
+          <div class="admin-form-group mb-0">
+            <div class="rich-text-editor">
+              <div class="rte-toolbar">
+                <select class="rte-format-select" title="Heading Size / Paragraph">
+                  <option value="p">Paragraph</option>
+                  <option value="h1">Heading 1 (H1)</option>
+                  <option value="h2">Heading 2 (H2)</option>
+                  <option value="h3">Heading 3 (H3)</option>
+                  <option value="h4">Heading 4 (H4)</option>
+                  <option value="h5">Heading 5 (H5)</option>
+                  <option value="h6">Heading 6 (H6)</option>
+                </select>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="bold" title="Bold"><strong>B</strong></button>
+                <button type="button" data-command="italic" title="Italic"><em>I</em></button>
+                <button type="button" data-command="underline" title="Underline"><u>U</u></button>
+                <button type="button" data-command="highlight" title="Highlight Text" class="rte-btn-highlight"><span class="highlight-swatch"></span> Highlight</button>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="insertUnorderedList" title="Bullet List">• Bullets</button>
+                <button type="button" data-command="insertOrderedList" title="Numbered List">1. Numbers</button>
+                <button type="button" data-command="insertTable" title="Insert 2-Column Spec Table">⊞ Table</button>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="createLink" title="Insert Link">🔗 Link</button>
+                <button type="button" data-command="unlink" title="Remove Link">Unlink</button>
+                <button type="button" data-command="removeFormat" title="Clear Formatting">Tx Clear</button>
+              </div>
+              <div class="rte-editor-content" contenteditable="true" data-placeholder="Copy &amp; paste your specification table here, or click ⊞ Table to insert a table..."><?php echo $product_data['specifications_content']; ?></div>
+              <textarea name="specifications_content" class="d-none"><?php echo htmlspecialchars($product_data['specifications_content']); ?></textarea>
+            </div>
+            <p class="form-help-text mt-xs">Tip: Simply copy-paste any table here — it will automatically render as a clean styled table in the storefront More Information tab.</p>
           </div>
         </div>
       </div>

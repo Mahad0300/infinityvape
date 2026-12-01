@@ -151,6 +151,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.execCommand('hiliteColor', false, '#fef08a');
               }
             }
+          } else if (cmd === 'insertTable') {
+            const rowsInput = prompt('How many specification rows?', '4');
+            if (rowsInput === null) return;
+            const rowCount = Math.min(Math.max(parseInt(rowsInput, 10) || 4, 1), 30);
+            let rowsHtml = '';
+            for (let i = 1; i <= rowCount; i++) {
+              rowsHtml += `<tr><th>Specification ${i}</th><td>Value ${i}</td></tr>`;
+            }
+            const tableHtml = `<table><tbody>${rowsHtml}</tbody></table><p><br></p>`;
+            content.focus();
+            document.execCommand('insertHTML', false, tableHtml);
           } else if (cmd === 'unlink') {
             document.execCommand('unlink', false, null);
           } else {
@@ -169,6 +180,27 @@ document.addEventListener('DOMContentLoaded', () => {
           el.style.fontFamily = '';
           el.style.fontSize = '';
           el.style.lineHeight = '';
+
+          // Clean messy Word/Excel/Web inline table styles so storefront UI table applies cleanly
+          if (['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'COLGROUP', 'COL'].includes(el.tagName)) {
+            el.removeAttribute('width');
+            el.removeAttribute('height');
+            el.removeAttribute('border');
+            el.removeAttribute('cellpadding');
+            el.removeAttribute('cellspacing');
+            el.removeAttribute('bgcolor');
+            el.removeAttribute('align');
+            el.removeAttribute('valign');
+            el.removeAttribute('class');
+            el.style.width = '';
+            el.style.minWidth = '';
+            el.style.maxWidth = '';
+            el.style.height = '';
+            el.style.border = '';
+            el.style.borderColor = '';
+            el.style.padding = '';
+            el.style.margin = '';
+          }
 
           // Check background: only keep real deliberate yellow highlight (#fef08a)
           const bg = (el.style.backgroundColor || el.style.background || '').toLowerCase().replace(/\s+/g, '');
@@ -2006,7 +2038,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const content = rte.querySelector('.rte-editor-content');
         const textarea = rte.querySelector('textarea');
         if (content && textarea) {
-          textarea.value = content.innerHTML;
+          const textOnly = content.innerText.trim();
+          textarea.value = (textOnly === '' && !content.querySelector('img')) ? '' : content.innerHTML.trim();
         }
       });
 

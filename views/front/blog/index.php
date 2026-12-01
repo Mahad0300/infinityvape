@@ -404,7 +404,8 @@ include dirname(__DIR__) . '/includes/header.php';
                   </h3>
                   <div class="latest-post-meta">
                     <span class="meta-author"><?= htmlspecialchars(!empty($lp['author_name']) ? $lp['author_name'] : 'Infinity Vape Shop') ?></span>
-                    <span class="meta-date-read">| <?= htmlspecialchars(blog_time_display($lp['published_at'] ?? '')) ?></span>
+                    <span class="meta-separator">|</span>
+                    <span class="meta-date"><?= htmlspecialchars(blog_time_display($lp['published_at'] ?? '')) ?></span>
                   </div>
                 </div>
               </article>

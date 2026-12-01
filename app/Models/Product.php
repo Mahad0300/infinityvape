@@ -32,6 +32,32 @@ class Product extends Model
     }
 
     /**
+     * Ensure products.specifications_content column exists (safe, runs at most once per request)
+     */
+    private static function ensureSpecificationsContentColumn($db): bool
+    {
+        static $hasColumn = null;
+        if ($hasColumn !== null) return $hasColumn;
+        if (!$db) return false;
+
+        try {
+            $check = $db->query("SHOW COLUMNS FROM products LIKE 'specifications_content'");
+            if ($check && $check->fetch()) {
+                $hasColumn = true;
+                return true;
+            }
+            $db->exec("ALTER TABLE products ADD COLUMN specifications_content LONGTEXT NULL AFTER long_desc");
+            $recheck = $db->query("SHOW COLUMNS FROM products LIKE 'specifications_content'");
+            $hasColumn = (bool)($recheck && $recheck->fetch());
+            return $hasColumn;
+        } catch (\Exception $e) {
+            error_log("Product::ensureSpecificationsContentColumn error: " . $e->getMessage());
+            $hasColumn = false;
+            return false;
+        }
+    }
+
+    /**
      * Safely clear and drop legacy dummy badge columns from database (guarded to run at most once)
      */
     public static function cleanUnwantedBadges()
@@ -616,6 +642,8 @@ class Product extends Model
         $customUrl = $slug;
         $shortDesc = trim($data['short_desc'] ?? $data['summary'] ?? '');
         $longDesc = trim($data['long_desc'] ?? $data['description'] ?? '');
+        $rawSpecHtml = trim($data['specifications_content'] ?? '');
+        $specificationsContent = ($rawSpecHtml !== '' && (trim(strip_tags($rawSpecHtml)) !== '' || stripos($rawSpecHtml, '<img') !== false)) ? $rawSpecHtml : null;
         $relatedPostsContent = !empty($data['related_posts_content']) ? trim($data['related_posts_content']) : null;
         $basePrice = (float)str_replace(['$', ','], '', $data['price'] ?? $data['base_price'] ?? 0);
         $comparePrice = !empty($data['compare_price']) ? (float)str_replace(['$', ','], '', $data['compare_price']) : null;
@@ -656,36 +684,70 @@ class Product extends Model
         }
 
         try {
-            $sql = "INSERT INTO products 
-                    (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            
+            $hasSpecCol = self::ensureSpecificationsContentColumn($db);
+            if ($hasSpecCol) {
+                $sql = "INSERT INTO products 
+                        (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, specifications_content, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                $params = [
+                    $brandId,
+                    $name,
+                    $title,
+                    $sku,
+                    $slug,
+                    $customUrl,
+                    $shortDesc,
+                    $longDesc,
+                    $specificationsContent,
+                    $relatedPostsContent,
+                    $basePrice,
+                    $comparePrice,
+                    $stockQuantity,
+                    $stockStatus,
+                    $featuredImage,
+                    $status,
+                    $tags,
+                    $optionNames,
+                    $seoTitle,
+                    $seoDescription,
+                    $bundleBannerActive,
+                    $bundleBannerImg,
+                    $bundleBannerLink,
+                    $frequentlyBoughtTogether
+                ];
+            } else {
+                $sql = "INSERT INTO products 
+                        (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                $params = [
+                    $brandId,
+                    $name,
+                    $title,
+                    $sku,
+                    $slug,
+                    $customUrl,
+                    $shortDesc,
+                    $longDesc,
+                    $relatedPostsContent,
+                    $basePrice,
+                    $comparePrice,
+                    $stockQuantity,
+                    $stockStatus,
+                    $featuredImage,
+                    $status,
+                    $tags,
+                    $optionNames,
+                    $seoTitle,
+                    $seoDescription,
+                    $bundleBannerActive,
+                    $bundleBannerImg,
+                    $bundleBannerLink,
+                    $frequentlyBoughtTogether
+                ];
+            }
+
             $stmt = $db->prepare($sql);
-            $stmt->execute([
-                $brandId,
-                $name,
-                $title,
-                $sku,
-                $slug,
-                $customUrl,
-                $shortDesc,
-                $longDesc,
-                $relatedPostsContent,
-                $basePrice,
-                $comparePrice,
-                $stockQuantity,
-                $stockStatus,
-                $featuredImage,
-                $status,
-                $tags,
-                $optionNames,
-                $seoTitle,
-                $seoDescription,
-                $bundleBannerActive,
-                $bundleBannerImg,
-                $bundleBannerLink,
-                $frequentlyBoughtTogether
-            ]);
+            $stmt->execute($params);
 
             $productId = (int)$db->lastInsertId();
 
@@ -880,6 +942,12 @@ class Product extends Model
         $customUrl = $slug;
         $shortDesc = isset($data['short_desc']) ? trim($data['short_desc']) : ($existing['short_desc'] ?? '');
         $longDesc = isset($data['long_desc']) ? trim($data['long_desc']) : (isset($data['description']) ? trim($data['description']) : ($existing['long_desc'] ?? ''));
+        if (array_key_exists('specifications_content', $data)) {
+            $rawSpecHtml = trim($data['specifications_content'] ?? '');
+            $specificationsContent = ($rawSpecHtml !== '' && (trim(strip_tags($rawSpecHtml)) !== '' || stripos($rawSpecHtml, '<img') !== false)) ? $rawSpecHtml : null;
+        } else {
+            $specificationsContent = $existing['specifications_content'] ?? null;
+        }
         $relatedPostsContent = array_key_exists('related_posts_content', $data) ? trim($data['related_posts_content']) : ($existing['related_posts_content'] ?? null);
         $basePrice = isset($data['price']) || isset($data['base_price']) ? (float)str_replace(['$', ','], '', $data['price'] ?? $data['base_price'] ?? 0) : (float)($existing['base_price'] ?? 0);
         $comparePrice = array_key_exists('compare_price', $data) ? (!empty($data['compare_price']) ? (float)str_replace(['$', ','], '', $data['compare_price']) : null) : ($existing['compare_price'] ?? null);
@@ -931,44 +999,53 @@ class Product extends Model
         }
 
         try {
+            $hasSpecCol = self::ensureSpecificationsContentColumn($db);
+            $specSetSql = $hasSpecCol ? "specifications_content = ?, " : "";
+
             if ($hasImageKey) {
                 $sql = "UPDATE products 
                         SET brand_id = ?, name = ?, title = ?, sku = ?, slug = ?, custom_url = ?, 
-                            short_desc = ?, long_desc = ?, related_posts_content = ?, base_price = ?, compare_price = ?, 
+                            short_desc = ?, long_desc = ?, {$specSetSql}related_posts_content = ?, base_price = ?, compare_price = ?, 
                             stock_quantity = ?, stock_status = ?, featured_image = ?, status = ?, 
                             tags = ?, option_names = ?, seo_title = ?, seo_description = ?,
                             bundle_banner_active = ?, bundle_banner_img = ?, bundle_banner_link = ?,
                             frequently_bought_together = ?,
                             updated_at = CURRENT_TIMESTAMP
                         WHERE id = ?";
-                $params = [
-                    $brandId, $name, $title, $sku, $slug, $customUrl,
-                    $shortDesc, $longDesc, $relatedPostsContent, $basePrice, $comparePrice,
-                    $stockQuantity, $stockStatus, $featuredImage, $status,
-                    $tags, $optionNames, $seoTitle, $seoDescription,
-                    $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
-                    $frequentlyBoughtTogether,
-                    (int)$id
-                ];
+                $params = array_merge(
+                    [$brandId, $name, $title, $sku, $slug, $customUrl, $shortDesc, $longDesc],
+                    $hasSpecCol ? [$specificationsContent] : [],
+                    [
+                        $relatedPostsContent, $basePrice, $comparePrice,
+                        $stockQuantity, $stockStatus, $featuredImage, $status,
+                        $tags, $optionNames, $seoTitle, $seoDescription,
+                        $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
+                        $frequentlyBoughtTogether,
+                        (int)$id
+                    ]
+                );
             } else {
                 $sql = "UPDATE products 
                         SET brand_id = ?, name = ?, title = ?, sku = ?, slug = ?, custom_url = ?, 
-                            short_desc = ?, long_desc = ?, related_posts_content = ?, base_price = ?, compare_price = ?, 
+                            short_desc = ?, long_desc = ?, {$specSetSql}related_posts_content = ?, base_price = ?, compare_price = ?, 
                             stock_quantity = ?, stock_status = ?, status = ?, 
                             tags = ?, option_names = ?, seo_title = ?, seo_description = ?,
                             bundle_banner_active = ?, bundle_banner_img = ?, bundle_banner_link = ?,
                             frequently_bought_together = ?,
                             updated_at = CURRENT_TIMESTAMP
                         WHERE id = ?";
-                $params = [
-                    $brandId, $name, $title, $sku, $slug, $customUrl,
-                    $shortDesc, $longDesc, $relatedPostsContent, $basePrice, $comparePrice,
-                    $stockQuantity, $stockStatus, $status,
-                    $tags, $optionNames, $seoTitle, $seoDescription,
-                    $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
-                    $frequentlyBoughtTogether,
-                    (int)$id
-                ];
+                $params = array_merge(
+                    [$brandId, $name, $title, $sku, $slug, $customUrl, $shortDesc, $longDesc],
+                    $hasSpecCol ? [$specificationsContent] : [],
+                    [
+                        $relatedPostsContent, $basePrice, $comparePrice,
+                        $stockQuantity, $stockStatus, $status,
+                        $tags, $optionNames, $seoTitle, $seoDescription,
+                        $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
+                        $frequentlyBoughtTogether,
+                        (int)$id
+                    ]
+                );
             }
 
             $stmt = $db->prepare($sql);

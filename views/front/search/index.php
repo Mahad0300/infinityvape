@@ -93,7 +93,7 @@ include dirname(__DIR__) . '/includes/header.php';
                 </h3>
                 <div class="card-rating-row">
                   <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
-                  <span class="card-reviews-count">(<?= $cardRevCount ?>)</span>
+                  <span class="card-reviews-count">(<?= $cardRevCount > 0 ? $cardRevCount : 'no reviews' ?>)</span>
                 </div>
                 <div class="card-price-row">
                   <span class="card-current-price">$<?= number_format($basePrice, 2) ?></span>
