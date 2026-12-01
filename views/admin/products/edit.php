@@ -243,57 +243,137 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
             <textarea id="productShortDesc" name="short_desc" class="admin-form-textarea" rows="3" placeholder="Brief product summary displayed right next to images, price, and buy button on storefront..."><?php echo htmlspecialchars($product_data['short_desc']); ?></textarea>
           </div>
 
-          <!-- Top 4 Feature -->
+          <!-- Top 4 Feature (Editable Headings & Values) -->
           <?php
-          $hlPuffs = '';
-          $hlNic = '';
-          $hlBat = '';
-          $hlCap = '';
-          if (!empty($highlights)) {
-            foreach ($highlights as $hl) {
-              $icon = strtolower($hl['icon_type'] ?? $hl['spec_key'] ?? '');
-              if (strpos($icon, 'puff') !== false)
-                $hlPuffs = $hl['spec_value'];
-              elseif (strpos($icon, 'nic') !== false)
-                $hlNic = $hl['spec_value'];
-              elseif (strpos($icon, 'bat') !== false)
-                $hlBat = $hl['spec_value'];
-              elseif (strpos($icon, 'cap') !== false)
-                $hlCap = $hl['spec_value'];
+          $editableHighlights = [];
+          if (!empty($highlights) && is_array($highlights)) {
+            foreach (array_slice($highlights, 0, 4) as $hl) {
+              $rawKey = trim($hl['spec_key'] ?? $hl['label'] ?? '');
+              $kLow = strtolower($rawKey);
+              if (strpos($kLow, 'puff') !== false) $autoIcon = 'puffs';
+              elseif (strpos($kLow, 'nic') !== false || strpos($kLow, 'strength') !== false) $autoIcon = 'nicotine';
+              elseif (strpos($kLow, 'bat') !== false) $autoIcon = 'battery';
+              elseif (strpos($kLow, 'cap') !== false || strpos($kLow, 'liquid') !== false || strpos($kLow, 'bottle') !== false) $autoIcon = 'capacity';
+              elseif (strpos($kLow, 'watt') !== false || strpos($kLow, 'power') !== false) $autoIcon = 'wattage';
+              elseif (strpos($kLow, 'coil') !== false || strpos($kLow, 'mesh') !== false || strpos($kLow, 'ohm') !== false) $autoIcon = 'coil';
+              else $autoIcon = strtolower(trim($hl['icon_type'] ?? 'general')) ?: 'general';
+
+              $editableHighlights[] = [
+                'key' => $rawKey,
+                'key_placeholder' => 'Heading (e.g. Puffs)',
+                'value' => trim($hl['spec_value'] ?? $hl['value'] ?? ''),
+                'icon_type' => $autoIcon,
+                'placeholder' => 'Value'
+              ];
             }
+          } else {
+            $editableHighlights = [
+              ['key' => '', 'key_placeholder' => 'e.g. Puffs', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 35,000 Puffs'],
+              ['key' => '', 'key_placeholder' => 'e.g. Nicotine', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 50mg (5%)'],
+              ['key' => '', 'key_placeholder' => 'e.g. Battery', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 1000mAh Type-C'],
+              ['key' => '', 'key_placeholder' => 'e.g. Capacity', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 18mL'],
+            ];
           }
           ?>
           <div style="margin-top: 20px;">
-            <div style="margin-bottom: 12px;">
-              <h3 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Top 4 Feature</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+              <div>
+                <h3 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Top 4 Feature</h3>
+                <p class="form-help-text" style="margin: 2px 0 0;">Edit any heading or value freely (up to 4 highlights). Empty values are not shown on the storefront.</p>
+              </div>
+              <button type="button" id="btnAddHighlightRow" class="btn-admin btn-admin-secondary btn-admin-sm">+ Add Feature</button>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Puff Count</label>
-                <input type="hidden" name="highlights[0][key]" value="Puffs">
-                <input type="hidden" name="highlights[0][icon_type]" value="puffs">
-                <input type="text" name="highlights[0][value]" class="admin-form-input" placeholder="e.g. 35,000 Puffs" value="<?= htmlspecialchars($hlPuffs) ?>">
+            <div id="highlightsGridContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+              <?php foreach ($editableHighlights as $hIdx => $hlItem): ?>
+              <div class="highlight-feature-card" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px;">
+                  <span class="hl-card-badge" style="font-size: 11px; font-weight: 700; color: #082142; background: #e2e8f0; padding: 2px 7px; border-radius: 4px;">Feature #<?= $hIdx + 1 ?></span>
+                  <button type="button" class="btn-remove-highlight" title="Remove feature" style="border: none; background: none; color: #ef4444; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px;">&times;</button>
+                </div>
+                <input type="hidden" name="highlights[<?= $hIdx ?>][icon_type]" class="hl-icon-input" value="<?= htmlspecialchars($hlItem['icon_type']) ?>">
+                <div class="admin-form-group" style="margin-bottom: 8px;">
+                  <input type="text" name="highlights[<?= $hIdx ?>][key]" class="admin-form-input hl-key-input" style="height: 34px; font-size: 12.5px; font-weight: 600;" placeholder="<?= htmlspecialchars($hlItem['key_placeholder'] ?? 'Heading (e.g. Puffs)') ?>" value="<?= htmlspecialchars($hlItem['key']) ?>">
+                </div>
+                <div class="admin-form-group mb-0">
+                  <input type="text" name="highlights[<?= $hIdx ?>][value]" class="admin-form-input" style="height: 36px; font-size: 13px;" placeholder="<?= htmlspecialchars($hlItem['placeholder']) ?>" value="<?= htmlspecialchars($hlItem['value']) ?>">
+                </div>
               </div>
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Nicotine Strength</label>
-                <input type="hidden" name="highlights[1][key]" value="Nicotine">
-                <input type="hidden" name="highlights[1][icon_type]" value="nicotine">
-                <input type="text" name="highlights[1][value]" class="admin-form-input" placeholder="e.g. 50mg (5%)" value="<?= htmlspecialchars($hlNic) ?>">
-              </div>
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Battery Capacity</label>
-                <input type="hidden" name="highlights[2][key]" value="Battery">
-                <input type="hidden" name="highlights[2][icon_type]" value="battery">
-                <input type="text" name="highlights[2][value]" class="admin-form-input" placeholder="e.g. 1000mAh Type-C" value="<?= htmlspecialchars($hlBat) ?>">
-              </div>
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Liquid Capacity</label>
-                <input type="hidden" name="highlights[3][key]" value="Capacity">
-                <input type="hidden" name="highlights[3][icon_type]" value="capacity">
-                <input type="text" name="highlights[3][value]" class="admin-form-input" placeholder="e.g. 18mL" value="<?= htmlspecialchars($hlCap) ?>">
-              </div>
+              <?php endforeach; ?>
             </div>
           </div>
+          <script>
+          document.addEventListener('DOMContentLoaded', function() {
+            const hlContainer = document.getElementById('highlightsGridContainer');
+            const btnAddHl = document.getElementById('btnAddHighlightRow');
+            if (!hlContainer || !btnAddHl) return;
+            const MAX_HL = 4;
+            let hlNextIdx = hlContainer.querySelectorAll('.highlight-feature-card').length;
+
+            function detectHlIcon(label) {
+              const t = (label || '').toLowerCase();
+              if (t.includes('puff')) return 'puffs';
+              if (t.includes('nic') || t.includes('strength')) return 'nicotine';
+              if (t.includes('bat')) return 'battery';
+              if (t.includes('cap') || t.includes('liquid') || t.includes('bottle')) return 'capacity';
+              if (t.includes('watt') || t.includes('power')) return 'wattage';
+              if (t.includes('coil') || t.includes('mesh') || t.includes('ohm')) return 'coil';
+              return 'general';
+            }
+
+            function syncHlUi() {
+              const cards = hlContainer.querySelectorAll('.highlight-feature-card');
+              cards.forEach((c, idx) => {
+                const b = c.querySelector('.hl-card-badge');
+                if (b) b.textContent = 'Feature #' + (idx + 1);
+              });
+              btnAddHl.style.display = cards.length >= MAX_HL ? 'none' : 'inline-flex';
+            }
+
+            hlContainer.addEventListener('input', function(e) {
+              if (e.target.classList.contains('hl-key-input')) {
+                const card = e.target.closest('.highlight-feature-card');
+                const iconInput = card ? card.querySelector('.hl-icon-input') : null;
+                if (iconInput) iconInput.value = detectHlIcon(e.target.value);
+              }
+            });
+
+            hlContainer.addEventListener('click', function(e) {
+              const rm = e.target.closest('.btn-remove-highlight');
+              if (rm) {
+                const card = rm.closest('.highlight-feature-card');
+                if (card) {
+                  card.remove();
+                  syncHlUi();
+                }
+              }
+            });
+
+            btnAddHl.addEventListener('click', function() {
+              if (hlContainer.querySelectorAll('.highlight-feature-card').length >= MAX_HL) return;
+              const idx = hlNextIdx++;
+              const card = document.createElement('div');
+              card.className = 'highlight-feature-card';
+              card.style.cssText = 'background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;';
+              card.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px;">
+                  <span class="hl-card-badge" style="font-size: 11px; font-weight: 700; color: #082142; background: #e2e8f0; padding: 2px 7px; border-radius: 4px;">Feature</span>
+                  <button type="button" class="btn-remove-highlight" title="Remove feature" style="border: none; background: none; color: #ef4444; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px;">&times;</button>
+                </div>
+                <input type="hidden" name="highlights[${idx}][icon_type]" class="hl-icon-input" value="general">
+                <div class="admin-form-group" style="margin-bottom: 8px;">
+                  <input type="text" name="highlights[${idx}][key]" class="admin-form-input hl-key-input" style="height: 34px; font-size: 12.5px; font-weight: 600;" placeholder="Heading (e.g. Bottle Size)">
+                </div>
+                <div class="admin-form-group mb-0">
+                  <input type="text" name="highlights[${idx}][value]" class="admin-form-input" style="height: 36px; font-size: 13px;" placeholder="Value (e.g. 30mL)">
+                </div>
+              `;
+              hlContainer.appendChild(card);
+              syncHlUi();
+            });
+
+            syncHlUi();
+          });
+          </script>
 
         </div>
       </div>

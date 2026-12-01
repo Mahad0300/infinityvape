@@ -202,8 +202,13 @@ include dirname(__DIR__) . '/includes/header.php';
       <div class="product-info-col">
         
         <!-- Brand Name -->
+        <?php
+        $brandUrl = class_exists('\App\Models\Brand')
+          ? \App\Models\Brand::getUrl(!empty($product['brand_slug']) ? $product['brand_slug'] : (!empty($product['brand_id']) ? (string) $product['brand_id'] : trim($brandSlug, '-')))
+          : url('brand/' . rawurlencode(trim($brandSlug, '-')));
+        ?>
         <div class="product-brand-tag">
-          <a href="<?= url('collection/' . urlencode($categorySlug) . '?brand=' . urlencode(strtolower($brandName))) ?>">
+          <a href="<?= htmlspecialchars($brandUrl) ?>">
             <?= htmlspecialchars(strtoupper($brandName)) ?>
           </a>
         </div>
@@ -292,11 +297,29 @@ include dirname(__DIR__) . '/includes/header.php';
                 <line x1="6" y1="11" x2="6" y2="13"></line>
                 <line x1="10" y1="11" x2="10" y2="13"></line>
               </svg>
-              <?php else: ?>
+              <?php elseif (strpos($icon, 'cap') !== false || strpos($icon, 'liquid') !== false || strpos($icon, 'bottle') !== false): ?>
               <!-- Capacity / Flask Icon -->
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M10 2v5l-4.5 9A4 4 0 0 0 9 21h6a4 4 0 0 0 3.5-5L14 7V2"></path>
                 <line x1="8.5" y1="14" x2="15.5" y2="14"></line>
+              </svg>
+              <?php elseif (strpos($icon, 'watt') !== false || strpos($icon, 'power') !== false): ?>
+              <!-- Power / Wattage Bolt Icon -->
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <?php elseif (strpos($icon, 'coil') !== false || strpos($icon, 'mesh') !== false || strpos($icon, 'ohm') !== false): ?>
+              <!-- Coil / Mesh Icon -->
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8c2-2 4-2 6 0s4 2 6 0 4-2 4 0"></path>
+                <path d="M4 12c2-2 4-2 6 0s4 2 6 0 4-2 4 0"></path>
+                <path d="M4 16c2-2 4-2 6 0s4 2 6 0 4-2 4 0"></path>
+              </svg>
+              <?php else: ?>
+              <!-- General Feature Check Icon -->
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
               <?php endif; ?>
             </div>
