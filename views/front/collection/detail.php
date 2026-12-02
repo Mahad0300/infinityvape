@@ -1,28 +1,29 @@
 <?php
+
 /**
  * COLLECTION / CATEGORY DETAIL PAGE (detail.php)
  * 100% Dynamic Collection & Shop Catalog with Live Filters, Sorting, and Responsive Product Grid.
  */
 
 // Safe variables
-$collection       = $collection ?? [];
-$allCollections   = $allCollections ?? [];
+$collection = $collection ?? [];
+$allCollections = $allCollections ?? [];
 $childCollections = $childCollections ?? [];
-$brands           = $brands ?? [];
-$products         = $products ?? [];
-$priceBounds      = $priceBounds ?? ['min' => 0, 'max' => 100];
-$currentSlug      = $currentSlug ?? 'disposables';
-$currentSort      = $currentSort ?? 'position';
-$totalCount       = count($products);
+$brands = $brands ?? [];
+$products = $products ?? [];
+$priceBounds = $priceBounds ?? ['min' => 0, 'max' => 100];
+$currentSlug = $currentSlug ?? 'disposables';
+$currentSort = $currentSort ?? 'position';
+$totalCount = count($products);
 
 // Format collection title & description
 $collName = !empty($collection['name']) ? $collection['name'] : 'Shop All Vapes';
-$collDesc = trim((string)($collection['short_description'] ?? ''));
+$collDesc = trim((string) ($collection['short_description'] ?? ''));
 
-$page_title       = $page_title ?? (!empty($collection['meta_title']) ? $collection['meta_title'] : ($collName . ' - Shop All Top Brands & Puffs | Infinity Vape Shop'));
+$page_title = $page_title ?? (!empty($collection['meta_title']) ? $collection['meta_title'] : ($collName . ' - Shop All Top Brands & Puffs | Infinity Vape Shop'));
 $meta_description = $meta_description ?? (!empty($collection['meta_desc']) ? $collection['meta_desc'] : $collDesc);
-$canonical_url    = $canonical_url ?? (!empty($collection['id']) ? \App\Models\Collection::getUrl($collection) : url('collections'));
-$page_js          = 'category';
+$canonical_url = $canonical_url ?? (!empty($collection['id']) ? \App\Models\Collection::getUrl($collection) : url('collections'));
+$page_js = 'category';
 
 include dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -76,16 +77,17 @@ include dirname(__DIR__) . '/includes/header.php';
       <div class="category-quick-pills-wrap">
         <div class="category-quick-pills">
           <?php
-            $baseCollUrl = \App\Models\Collection::getUrl($collection);
+          $baseCollUrl = \App\Models\Collection::getUrl($collection);
           ?>
           <a href="<?= $baseCollUrl ?>" class="quick-pill-btn active">
             All <?= htmlspecialchars($collName) ?>
           </a>
 
-          <?php foreach ($headerCollections as $hCol): 
+          <?php
+          foreach ($headerCollections as $hCol):
             $hUrl = \App\Models\Collection::getUrl($hCol);
-            $isCurrent = ((int)$hCol['id'] === (int)($collection['id'] ?? 0) || ($hCol['slug'] ?? '') === $currentSlug);
-          ?>
+            $isCurrent = ((int) $hCol['id'] === (int) ($collection['id'] ?? 0) || ($hCol['slug'] ?? '') === $currentSlug);
+            ?>
             <a href="<?= $hUrl ?>" class="quick-pill-btn <?= $isCurrent ? 'active' : '' ?>">
               <?= htmlspecialchars($hCol['name']) ?>
             </a>
@@ -131,27 +133,27 @@ include dirname(__DIR__) . '/includes/header.php';
             </button>
             <div class="filter-group-body">
               <?php
-                // Filter only active collections
-                $activeCollections = array_filter($allCollections ?? [], function($c) {
-                    if (isset($c['is_active'])) {
-                        return (int)$c['is_active'] === 1;
-                    }
-                    return true;
-                });
+              // Filter only active collections
+              $activeCollections = array_filter($allCollections ?? [], function ($c) {
+                if (isset($c['is_active'])) {
+                  return (int) $c['is_active'] === 1;
+                }
+                return true;
+              });
               ?>
               <ul class="filter-options-list filter-scrollable-list">
-                <?php 
-                foreach ($activeCollections as $cat): 
+                <?php
+                foreach ($activeCollections as $cat):
                   $isActive = ($currentSlug === ($cat['slug'] ?? ''));
-                  $catUrl   = \App\Models\Collection::getUrl($cat);
-                ?>
+                  $catUrl = \App\Models\Collection::getUrl($cat);
+                  ?>
                 <li>
                   <label class="filter-option-label" onclick="window.location.href='<?= htmlspecialchars($catUrl) ?>';">
                     <input type="radio" name="filterCollection" class="filter-radio" <?= $isActive ? 'checked' : '' ?>>
                     <span class="filter-radio-custom"></span>
                     <span class="option-name" style="<?= $isActive ? 'font-weight: 700; color: #0b2545;' : '' ?>"><?= htmlspecialchars($cat['name']) ?></span>
                     <?php if (isset($cat['products_count'])): ?>
-                    <span class="option-count"><?= (int)$cat['products_count'] ?></span>
+                    <span class="option-count"><?= (int) $cat['products_count'] ?></span>
                     <?php endif; ?>
                   </label>
                 </li>
@@ -206,17 +208,18 @@ include dirname(__DIR__) . '/includes/header.php';
             </button>
             <div class="filter-group-body">
               <ul class="filter-options-list filter-scrollable-list">
-                <?php foreach ($brands as $b): 
+                <?php
+                foreach ($brands as $b):
                   $bSlug = $b['slug'] ?? '';
                   $bCount = $b['products_count'] ?? 0;
                   $isBrandChecked = (!empty($activeFilters['brand']) && ($activeFilters['brand'] === $bSlug || $activeFilters['brand'] === $b['name']));
-                ?>
+                  ?>
                 <li>
                   <label class="filter-option-label">
                     <input type="checkbox" class="brand-filter-checkbox" data-brand="<?= htmlspecialchars(strtolower($b['name'])) ?>" data-brand-slug="<?= htmlspecialchars($bSlug) ?>" <?= $isBrandChecked ? 'checked' : '' ?>>
                     <span class="filter-check-custom"></span>
                     <span class="option-name"><?= htmlspecialchars($b['name']) ?></span>
-                    <span class="option-count"><?= (int)$bCount ?></span>
+                    <span class="option-count"><?= (int) $bCount ?></span>
                   </label>
                 </li>
                 <?php endforeach; ?>
@@ -330,66 +333,67 @@ include dirname(__DIR__) . '/includes/header.php';
         <!-- 4-Column Product Grid -->
         <div class="category-product-grid" id="categoryProductGrid">
           <?php if (!empty($products)): ?>
-            <?php foreach ($products as $p): 
-              $pId    = $p['id'];
-              $pSlug  = !empty($p['slug']) ? $p['slug'] : $pId;
+            <?php
+            foreach ($products as $p):
+              $pId = $p['id'];
+              $pSlug = !empty($p['slug']) ? $p['slug'] : $pId;
               $pTitle = !empty($p['title']) ? $p['title'] : ($p['name'] ?? 'Vape Product');
-              $pUrl   = url('product/' . urlencode($pSlug));
-              
+              $pUrl = url('product/' . urlencode($pSlug));
+
               // Clean image url with proper fallback
-              $pImg = !empty($p['featured_image']) && $p['featured_image'] !== 'assets/images/vape-image.webp' 
-                  ? $p['featured_image'] 
-                  : (!empty($p['img']) && $p['img'] !== 'assets/images/vape-image.webp' ? $p['img'] : 'assets/images/no-image.svg');
+              $pImg = !empty($p['featured_image']) && $p['featured_image'] !== 'assets/images/vape-image.webp'
+                ? $p['featured_image']
+                : (!empty($p['img']) && $p['img'] !== 'assets/images/vape-image.webp' ? $p['img'] : 'assets/images/no-image.svg');
               if (!preg_match('~^(https?://|//|#)~i', $pImg)) {
-                  $pImg = url($pImg);
+                $pImg = url($pImg);
               }
 
-              $basePrice    = (float)($p['base_price'] ?? 0);
-              $comparePrice = (float)($p['compare_price'] ?? 0);
-              $hasDiscount  = ($comparePrice > $basePrice);
-              $discountPct  = $hasDiscount ? round((($comparePrice - $basePrice) / $comparePrice) * 100) : 0;
+              $basePrice = (float) ($p['base_price'] ?? 0);
+              $comparePrice = (float) ($p['compare_price'] ?? 0);
+              $hasDiscount = ($comparePrice > $basePrice);
+              $discountPct = $hasDiscount ? round((($comparePrice - $basePrice) / $comparePrice) * 100) : 0;
 
               // Parse puff count number for data attributes
               $puffsNum = 0;
               if (!empty($p['spec_puffs']) && preg_match('/\d+/', str_replace(',', '', $p['spec_puffs']), $m)) {
-                  $puffsNum = (int)$m[0];
+                $puffsNum = (int) $m[0];
               } elseif (preg_match('/(\d+)\s*k?\s*puffs?/i', $pTitle, $m)) {
-                  $puffsNum = (int)$m[1];
-                  if (stripos($m[0], 'k') !== false && $puffsNum < 1000) {
-                      $puffsNum *= 1000;
-                  }
+                $puffsNum = (int) $m[1];
+                if (stripos($m[0], 'k') !== false && $puffsNum < 1000) {
+                  $puffsNum *= 1000;
+                }
               }
 
               // Parse nicotine value for data attributes
-              $nicNum = 50; // default standard 50mg / 5%
+              $nicNum = 50;  // default standard 50mg / 5%
               if (!empty($p['spec_nicotine']) && preg_match('/\d+/', $p['spec_nicotine'], $m)) {
-                  $nicNum = (int)$m[0];
+                $nicNum = (int) $m[0];
               }
 
               // Category classification for quick pill filters
               $pillCat = 'all';
               if (!empty($p['is_bestseller'])) {
-                  $pillCat = 'bestseller';
+                $pillCat = 'bestseller';
               } elseif ($puffsNum >= 50000) {
-                  $pillCat = '50k';
+                $pillCat = '50k';
               } elseif ($puffsNum >= 30000) {
-                  $pillCat = '30k';
+                $pillCat = '30k';
               } elseif ($puffsNum >= 20000) {
-                  $pillCat = '20k';
+                $pillCat = '20k';
               } elseif ($puffsNum >= 15000) {
-                  $pillCat = '15k';
+                $pillCat = '15k';
               } elseif ($puffsNum >= 10000) {
-                  $pillCat = '10k';
+                $pillCat = '10k';
               } elseif ($puffsNum >= 5000) {
-                  $pillCat = '5k';
+                $pillCat = '5k';
               }
               if ($nicNum === 0 || stripos($pTitle, 'zero nic') !== false) {
-                  $pillCat = 'zero-nic';
+                $pillCat = 'zero-nic';
               }
 
               $brandName = !empty($p['brand']) ? $p['brand'] : '';
               $brandSlug = !empty($p['brand_slug']) ? $p['brand_slug'] : strtolower(str_replace(' ', '-', $brandName));
-            ?>
+              ?>
             <div class="category-product-card" 
                  data-id="<?= $pId ?>" 
                  data-category="<?= htmlspecialchars($pillCat) ?>" 
@@ -434,12 +438,12 @@ include dirname(__DIR__) . '/includes/header.php';
                 </h3>
 
                 <!-- Rating & Reviews -->
-                <?php 
-                  $cardRevCount = isset($p['reviews_count']) ? (int)$p['reviews_count'] : 0;
-                  $cardRating   = !empty($p['rating_avg']) ? (int)round($p['rating_avg']) : ($cardRevCount > 0 ? 5 : 0);
-                  $cardStars    = ($cardRevCount > 0)
-                      ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
-                      : '☆☆☆☆☆';
+                <?php
+                $cardRevCount = isset($p['reviews_count']) ? (int) $p['reviews_count'] : 0;
+                $cardRating = !empty($p['rating_avg']) ? (int) round($p['rating_avg']) : ($cardRevCount > 0 ? 5 : 0);
+                $cardStars = ($cardRevCount > 0)
+                  ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
+                  : '☆☆☆☆☆';
                 ?>
                 <div class="card-rating-row">
                   <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
@@ -506,8 +510,8 @@ include dirname(__DIR__) . '/includes/header.php';
     <!-- ========================================
          CATEGORY BOTTOM DESCRIPTION (READ MORE / READ LESS)
          ======================================== -->
-    <?php 
-      $longDesc = !empty($collection['long_description']) ? $collection['long_description'] : '';
+    <?php
+    $longDesc = !empty($collection['long_description']) ? $collection['long_description'] : '';
     ?>
     <?php if (!empty($longDesc)): ?>
     <style>
@@ -601,9 +605,11 @@ include dirname(__DIR__) . '/includes/header.php';
     <section class="related-categories-section">
       <h2 class="related-categories-title">Explore Related Collections</h2>
       <div class="related-categories-grid">
-        <?php foreach ($relatedCollections as $otherCol): 
-          if (($otherCol['slug'] ?? '') === $currentSlug) continue;
-        ?>
+        <?php
+        foreach ($relatedCollections as $otherCol):
+          if (($otherCol['slug'] ?? '') === $currentSlug)
+            continue;
+          ?>
         <a href="<?= \App\Models\Collection::getUrl($otherCol) ?>" class="related-category-card">
           <span class="related-cat-name"><?= htmlspecialchars($otherCol['name']) ?></span>
           <span class="related-cat-arrow" aria-hidden="true">
