@@ -39,7 +39,7 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="hero-bento-card hero-bento-side">
           <img
             src="<?= url('assets/images/e-liquid-banner.webp') ?>"
-            alt="Premium Salt Nicotine E-Liquids"
+            alt="E-Liquid - Infinity Vape Shop"
             class="hero-bento-bg"
             onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
           >
@@ -57,8 +57,8 @@ include dirname(__DIR__) . '/includes/header.php';
         <!-- Bottom Right Card -->
         <div class="hero-bento-card hero-bento-side">
           <img
-            src="<?= url('assets/images/disposable-banner.webp') ?>"
-            alt="Disposable Vapes Collection"
+            src="<?= url('assets/images/disposables-banner.webp') ?>"
+            alt="Disposables-Vapes - Infinity Vape Shop"
             class="hero-bento-bg"
             onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
           >
@@ -929,22 +929,22 @@ include dirname(__DIR__) . '/includes/header.php';
      ========================================== -->
 <?php
 $topMiniReviews = [
-  ['name' => 'Betty Perkins', 'time' => '3 days ago', 'text' => 'Awesome and fast!'],
-  ['name' => 'Barbara Barger', 'time' => '5 days ago', 'text' => 'Perfect fast shipping and no issues'],
-  ['name' => 'Andrew Harris', 'time' => '5 days ago', 'text' => 'Fast service!'],
-  ['name' => 'Justine Homes', 'time' => '6 days ago', 'text' => 'Fast service!'],
+  ['name' => 'Daniel Wilson', 'time' => '3 days ago', 'text' => 'Fast and Reliable Service'],
+  ['name' => 'Emily Carter', 'time' => '5 days ago', 'text' => 'Great Shopping Experience'],
+  ['name' => 'James Mitchell', 'time' => '5 days ago', 'text' => 'Excellent Customer Support'],
+  ['name' => 'Olivia Bennett', 'time' => '6 days ago', 'text' => 'Smooth Ordering Process'],
 ];
 $featuredReviews = [
   [
-    'title' => 'Easy smooth transaction',
-    'body' => 'Ordering was fast and my order arrived quicker than I expected. Everything was genuine and fresh packed.',
-    'name' => 'Michael B.',
+    'title' => 'Good Overall Experience',
+    'body' => 'Everything went smoothly with my order. Communication was clear.',
+    'name' => 'Ryan Thompson',
     'time' => '4 days ago',
   ],
   [
-    'title' => 'Always has my products in stock',
-    'body' => "I've been shopping here for over a year - they always have the flavors and brands I want at the best prices.",
-    'name' => 'Sarah L.',
+    'title' => 'Quick Delivery',
+    'body' => 'My package arrived within the expected timeframe and was properly packed.',
+    'name' => 'Sophia Anderson',
     'time' => '1 week ago',
   ],
 ];
