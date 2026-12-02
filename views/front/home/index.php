@@ -176,7 +176,7 @@ include dirname(__DIR__) . '/includes/header.php';
             ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
             : '☆☆☆☆☆';
           ?>
-          <div class="product-card">
+          <div class="product-card" data-breadcrumb-cid="<?= (int)($prod['collection_id'] ?? 0) ?>">
             <div class="product-card-media">
               <?php
               if ($pCompare > $pPrice):
@@ -273,7 +273,7 @@ include dirname(__DIR__) . '/includes/header.php';
             ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
             : '☆☆☆☆☆';
           ?>
-          <div class="product-card">
+          <div class="product-card" data-breadcrumb-cid="<?= (int)($prod['collection_id'] ?? 0) ?>">
             <div class="product-card-media">
               <?php
               if ($pCompare > $pPrice):
@@ -567,7 +567,7 @@ include dirname(__DIR__) . '/includes/header.php';
               ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
               : '☆☆☆☆☆';
             ?>
-            <div class="product-card">
+            <div class="product-card" data-breadcrumb-cid="<?= (int)($prod['collection_id'] ?? 0) ?>">
               <div class="product-card-media">
                 <?php
                 if ($pCompare > $pPrice):
@@ -684,7 +684,7 @@ include dirname(__DIR__) . '/includes/header.php';
             : '☆☆☆☆☆';
           $isUsa = (!empty($prod['tags']) && stripos($prod['tags'], 'USA') !== false);
           ?>
-          <div class="product-card">
+          <div class="product-card" data-breadcrumb-cid="<?= (int)($prod['collection_id'] ?? 0) ?>">
             <div class="product-card-media">
               <?php
               if ($pCompare > $pPrice):
@@ -808,7 +808,7 @@ include dirname(__DIR__) . '/includes/header.php';
             ? (str_repeat('★', $cardRating) . str_repeat('☆', max(0, 5 - $cardRating)))
             : '☆☆☆☆☆';
           ?>
-          <div class="product-card">
+          <div class="product-card" data-breadcrumb-cid="<?= (int)($prod['collection_id'] ?? 0) ?>">
             <div class="product-card-media">
               <?php
               if ($pCompare > $pPrice):

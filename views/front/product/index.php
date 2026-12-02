@@ -26,8 +26,8 @@ $categorySlug = $product['category_slug'] ?? strtolower(trim(preg_replace('/[^A-
 // Pattern: Home > (parent category) > Product Title
 // If child category (e.g. 5,000+ Puffs), resolve its parent category (e.g. Disposable)
 // If already top-level parent category (e.g. Disposable), use directly
-$parentCategoryName = $product['parent_category_name'] ?? null;
-$parentCategorySlug = $product['parent_category_slug'] ?? null;
+$parentCategoryName = !empty($breadcrumbCategory['name']) ? $breadcrumbCategory['name'] : ($product['parent_category_name'] ?? null);
+$parentCategorySlug = !empty($breadcrumbCategory['slug']) ? $breadcrumbCategory['slug'] : ($product['parent_category_slug'] ?? null);
 
 if (empty($parentCategoryName) && class_exists('\App\Models\Collection')) {
   $collId = $product['collection_id'] ?? null;

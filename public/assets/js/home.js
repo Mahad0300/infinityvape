@@ -88,6 +88,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-
+  // 4. Pass clicked home showcase section category ID for accurate product breadcrumbs (keeps /product/{slug} clean)
+  const setHomeBreadcrumbCookie = (target) => {
+    if (!target || typeof target.closest !== 'function') return;
+    const link = target.closest('.product-card[data-breadcrumb-cid] a');
+    if (!link) return;
+    const card = link.closest('.product-card[data-breadcrumb-cid]');
+    const cid = card ? parseInt(card.getAttribute('data-breadcrumb-cid'), 10) : 0;
+    if (cid > 0) {
+      document.cookie = 'iv_bc_cid=' + encodeURIComponent(String(cid)) + '; path=/; max-age=20; SameSite=Lax';
+    }
+  };
+  document.addEventListener('pointerdown', (e) => setHomeBreadcrumbCookie(e.target), true);
+  document.addEventListener('click', (e) => setHomeBreadcrumbCookie(e.target), true);
 
 });

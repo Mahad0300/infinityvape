@@ -250,6 +250,45 @@ class Product extends Model
     }
 
     /**
+     * Get all active collections (and their resolved top-level parent category) assigned to a product
+     */
+    public static function getProductBreadcrumbCategories(int $productId): array
+    {
+        if ($productId <= 0) return [];
+        $db = self::getDB();
+        if (!$db) return [];
+
+        try {
+            $sql = "SELECT c.id AS collection_id,
+                           c.name AS collection_name,
+                           c.slug AS collection_slug,
+                           c.parent_id AS collection_parent_id,
+                           CASE
+                               WHEN c.parent_id IS NOT NULL AND c.parent_id > 0 AND p_col.id IS NOT NULL THEN p_col.id
+                               ELSE c.id
+                           END AS parent_id,
+                           CASE
+                               WHEN c.parent_id IS NOT NULL AND c.parent_id > 0 AND p_col.id IS NOT NULL THEN p_col.name
+                               ELSE c.name
+                           END AS parent_name,
+                           CASE
+                               WHEN c.parent_id IS NOT NULL AND c.parent_id > 0 AND p_col.id IS NOT NULL THEN p_col.slug
+                               ELSE c.slug
+                           END AS parent_slug
+                    FROM product_collections pc
+                    JOIN collections c ON pc.collection_id = c.id
+                    LEFT JOIN collections p_col ON c.parent_id = p_col.id
+                    WHERE pc.product_id = ? AND c.is_active = 1";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$productId]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            error_log("Product::getProductBreadcrumbCategories() error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
      * Get New Arrivals for storefront (Sirf New Arrivals collection select karne par)
      */
     public static function newArrivals($limit = 10)
