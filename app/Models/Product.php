@@ -1463,50 +1463,87 @@ class Product extends Model
     }
 
     /**
-     * Dynamic Related Products ("You May Also Like")
+     * Dynamic Related Products ("You May Also Like") - Strictly Same Collection
      */
     public static function getRelatedProducts($productId, $brandId = null, $collectionId = null, $limit = 6)
     {
         $db = self::getDB();
         if ($db) {
             try {
+                // Fetch all collections assigned to this product
+                $cStmt = $db->prepare("
+                    SELECT c.id, c.slug
+                    FROM product_collections pc
+                    JOIN collections c ON pc.collection_id = c.id
+                    WHERE pc.product_id = ?
+                ");
+                $cStmt->execute([(int)$productId]);
+                $assignedCols = $cStmt->fetchAll(PDO::FETCH_ASSOC);
+
+                // Prioritize core category collections over generic promo buckets (New Arrivals / Best Sellers)
+                $promoSlugs = ['new-arrivals', 'new-arrival', 'best-sellers', 'best-seller', 'best-selling', 'best-sellings', 'bestsellers', 'featured', 'sale', 'deals', 'all'];
+                $primaryColIds = [];
+                $allColIds = [];
+                foreach ($assignedCols as $ac) {
+                    $cid = (int)$ac['id'];
+                    $cslug = strtolower(trim((string)($ac['slug'] ?? '')));
+                    $allColIds[] = $cid;
+                    if (!in_array($cslug, $promoSlugs, true)) {
+                        $primaryColIds[] = $cid;
+                    }
+                }
+
+                $targetColIds = !empty($primaryColIds) ? $primaryColIds : $allColIds;
+                if (empty($targetColIds) && !empty($collectionId)) {
+                    $targetColIds = [(int)$collectionId];
+                }
+
+                if (empty($targetColIds)) {
+                    return [];
+                }
+
+                $placeholders = implode(',', array_fill(0, count($targetColIds), '?'));
                 $sql = "SELECT p.*, 
                                b.name AS brand,
                                COALESCE(c.name, 'Disposables') AS category,
                                c.slug AS category_slug,
-                               COALESCE(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp') AS img
+                               COALESCE(NULLIF(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp'), 'assets/images/no-image.svg') AS img
                         FROM products p 
                         LEFT JOIN brands b ON p.brand_id = b.id
-                        LEFT JOIN product_collections pc ON p.id = pc.product_id
-                        LEFT JOIN collections c ON pc.collection_id = c.id
-                        WHERE p.id != ? AND p.status = 'published' ";
-                
-                $params = [(int)$productId];
-                if (!empty($collectionId)) {
-                    $sql .= " AND (pc.collection_id = ? OR p.brand_id = ?) ";
-                    $params[] = (int)$collectionId;
-                    $params[] = (int)$brandId;
-                } elseif (!empty($brandId)) {
-                    $sql .= " AND p.brand_id = ? ";
-                    $params[] = (int)$brandId;
-                }
+                        INNER JOIN product_collections pc ON p.id = pc.product_id
+                        INNER JOIN collections c ON pc.collection_id = c.id
+                        WHERE p.id != ? AND p.status = 'published' AND pc.collection_id IN ($placeholders)
+                        GROUP BY p.id
+                        ORDER BY p.is_bestseller DESC, p.id DESC
+                        LIMIT " . (int)$limit;
 
-                $sql .= " GROUP BY p.id ORDER BY p.is_bestseller DESC, p.id DESC LIMIT " . (int)$limit;
                 $stmt = $db->prepare($sql);
-                $stmt->execute($params);
+                $stmt->execute(array_merge([(int)$productId], $targetColIds));
                 $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-                if (count($results) < $limit) {
-                    $fillSql = "SELECT p.*, b.name AS brand, COALESCE(c.name, 'Disposables') AS category, c.slug AS category_slug, COALESCE(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp') AS img
-                                FROM products p
-                                LEFT JOIN brands b ON p.brand_id = b.id
-                                LEFT JOIN product_collections pc ON p.id = pc.product_id
-                                LEFT JOIN collections c ON pc.collection_id = c.id
-                                WHERE p.id != ? AND p.status = 'published'
-                                GROUP BY p.id ORDER BY p.id DESC LIMIT " . (int)$limit;
-                    $fillStmt = $db->prepare($fillSql);
-                    $fillStmt->execute([(int)$productId]);
-                    $results = $fillStmt->fetchAll(PDO::FETCH_ASSOC);
+                // If primary category has fewer than $limit, top up from product's other assigned collections (no duplicates)
+                if (count($results) < $limit && !empty($primaryColIds) && count($allColIds) > count($primaryColIds)) {
+                    $existingIds = array_merge([(int)$productId], array_map(function ($r) { return (int)$r['id']; }, $results));
+                    $remaining = (int)$limit - count($results);
+                    $exPh = implode(',', array_fill(0, count($existingIds), '?'));
+                    $allPh = implode(',', array_fill(0, count($allColIds), '?'));
+
+                    $topUpSql = "SELECT p.*, 
+                                        b.name AS brand,
+                                        COALESCE(c.name, 'Disposables') AS category,
+                                        c.slug AS category_slug,
+                                        COALESCE(NULLIF(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp'), 'assets/images/no-image.svg') AS img
+                                 FROM products p
+                                 LEFT JOIN brands b ON p.brand_id = b.id
+                                 INNER JOIN product_collections pc ON p.id = pc.product_id
+                                 INNER JOIN collections c ON pc.collection_id = c.id
+                                 WHERE p.id NOT IN ($exPh) AND p.status = 'published' AND pc.collection_id IN ($allPh)
+                                 GROUP BY p.id
+                                 ORDER BY p.is_bestseller DESC, p.id DESC
+                                 LIMIT " . $remaining;
+                    $topUpStmt = $db->prepare($topUpSql);
+                    $topUpStmt->execute(array_merge($existingIds, $allColIds));
+                    $results = array_merge($results, $topUpStmt->fetchAll(PDO::FETCH_ASSOC));
                 }
 
                 return $results;
