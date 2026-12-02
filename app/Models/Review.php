@@ -240,14 +240,14 @@ class Review extends Model
         if (!$db || empty($productId)) return;
 
         try {
-            $stmt = $db->prepare("SELECT COUNT(*) AS total_reviews, COALESCE(AVG(rating), 5.0) AS avg_rating 
+            $stmt = $db->prepare("SELECT COUNT(*) AS total_reviews, COALESCE(AVG(rating), 0.00) AS avg_rating 
                                   FROM product_reviews 
                                   WHERE product_id = ? AND status = 'approved'");
             $stmt->execute([(int)$productId]);
             $stats = $stmt->fetch(PDO::FETCH_ASSOC);
 
             $count = (int)($stats['total_reviews'] ?? 0);
-            $avg   = round((float)($stats['avg_rating'] ?? 5.0), 2);
+            $avg   = $count > 0 ? round((float)($stats['avg_rating'] ?? 0), 2) : 0.00;
 
             $upd = $db->prepare("UPDATE products SET rating_avg = ?, reviews_count = ? WHERE id = ?");
             $upd->execute([$avg, $count, (int)$productId]);

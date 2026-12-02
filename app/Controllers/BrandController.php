@@ -109,8 +109,8 @@ class BrandController extends Controller
         // Fetch collections associated with this brand
         $brandCollections = Brand::getCollectionsForBrand($brand['id']);
 
-        // Fetch all active collections for the Shop By filter sidebar
-        $allCollections = class_exists('\\App\\Models\\Collection') ? Collection::all() : [];
+        // Fetch all active collections for the Shop By filter sidebar (published products count only)
+        $allCollections = class_exists('\\App\\Models\\Collection') ? Collection::all(true) : [];
 
         // Fetch Header Quick Navigation Collections (Checkmarked in admin)
         $headerCollections = Brand::getHeaderCollections($brand);

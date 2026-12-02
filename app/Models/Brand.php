@@ -40,7 +40,7 @@ class Brand extends Model
         if (!$db) return [];
 
         try {
-            $sql = "SELECT b.*, COUNT(p.id) AS products_count
+            $sql = "SELECT b.*, COUNT(DISTINCT CASE WHEN p.status = 'published' THEN p.id END) AS products_count
                     FROM brands b
                     LEFT JOIN products p ON b.id = p.brand_id
                     WHERE b.is_active = 1

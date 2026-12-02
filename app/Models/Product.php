@@ -284,6 +284,8 @@ class Product extends Model
                 }
 
                 $sql = "SELECT p.*, 
+                               COALESCE((SELECT COUNT(*) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0) AS reviews_count,
+                               COALESCE((SELECT ROUND(AVG(rating), 2) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0.00) AS rating_avg,
                                b.name AS brand,
                                COALESCE(c.name, 'Disposable') AS category,
                                c.id AS collection_id,
@@ -687,8 +689,8 @@ class Product extends Model
             $hasSpecCol = self::ensureSpecificationsContentColumn($db);
             if ($hasSpecCol) {
                 $sql = "INSERT INTO products 
-                        (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, specifications_content, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, specifications_content, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together, reviews_count, rating_avg)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0.00)";
                 $params = [
                     $brandId,
                     $name,
@@ -717,8 +719,8 @@ class Product extends Model
                 ];
             } else {
                 $sql = "INSERT INTO products 
-                        (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+                        (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together, reviews_count, rating_avg)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0.00)";
                 $params = [
                     $brandId,
                     $name,
@@ -1504,6 +1506,8 @@ class Product extends Model
 
                 $placeholders = implode(',', array_fill(0, count($targetColIds), '?'));
                 $sql = "SELECT p.*, 
+                               COALESCE((SELECT COUNT(*) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0) AS reviews_count,
+                               COALESCE((SELECT ROUND(AVG(rating), 2) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0.00) AS rating_avg,
                                b.name AS brand,
                                COALESCE(c.name, 'Disposables') AS category,
                                c.slug AS category_slug,
@@ -1529,6 +1533,8 @@ class Product extends Model
                     $allPh = implode(',', array_fill(0, count($allColIds), '?'));
 
                     $topUpSql = "SELECT p.*, 
+                                        COALESCE((SELECT COUNT(*) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0) AS reviews_count,
+                                        COALESCE((SELECT ROUND(AVG(rating), 2) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0.00) AS rating_avg,
                                         b.name AS brand,
                                         COALESCE(c.name, 'Disposables') AS category,
                                         c.slug AS category_slug,
