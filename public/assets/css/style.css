@@ -1719,7 +1719,7 @@ ol {
   background-color: var(--color-bg-white);
   border: 1px solid #edf0f5;
   border-radius: var(--radius-md);
-  padding: 16px 18px;
+  padding: 5px 15px;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1744,9 +1744,9 @@ ol {
 
 /* Brand Logo Mark on Left */
 .brand-logo-wrap {
-  width: 64px;
-  min-width: 64px;
-  height: 42px;
+  width: 60px;
+  min-width: 60px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1756,10 +1756,10 @@ ol {
 }
 
 .brand-logo-img {
+  width: 100%;
+  height: 100%;
   max-width: 100%;
-  max-height: 36px;
-  width: auto;
-  height: auto;
+  max-height: 100%;
   object-fit: contain;
   display: block;
   transition: transform var(--transition-fast);
@@ -2058,7 +2058,7 @@ ol {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(255, 107, 0, 0.3);
+  /* box-shadow: 0 4px 12px rgba(255, 107, 0, 0.3); */
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
@@ -2067,7 +2067,7 @@ ol {
 
 .btn-add-to-cart:hover {
   background-color: #e05600;
-  box-shadow: 0 6px 16px rgba(255, 107, 0, 0.45);
+  box-shadow: 0px 1px 16px rgb(255 107 0 / 45%);
   transform: translateY(-1px);
 }
 
@@ -4074,6 +4074,12 @@ ol {
 
   .brand-item-card {
     padding: 10px 13px;
+  }
+
+  .brand-logo-wrap {
+    width: 52px;
+    min-width: 52px;
+    height: 52px;
   }
 
   .product-card {
@@ -6300,6 +6306,13 @@ ol {
   gap: 12px;
 }
 
+.toolbar-results-count {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: #475569;
+  line-height: 1.4;
+}
+
 .view-mode-switcher {
   display: inline-flex;
   border: 1px solid #e2e8f0;
@@ -6353,12 +6366,13 @@ ol {
 }
 
 .sort-select-wrapper {
-  display: flex;
+  position: relative;
+  display: inline-flex;
   align-items: center;
   border: 1px solid #e2e8f0;
   border-radius: 5px;
   background: #ffffff;
-  padding: 0 8px;
+  padding: 0;
   height: 34px;
 }
 
@@ -6368,20 +6382,30 @@ ol {
   font-size: 0.8125rem;
   font-weight: 500;
   color: #1e293b;
-  padding-right: 14px;
+  height: 100%;
+  padding: 0 28px 0 11px;
   outline: none;
   cursor: pointer;
   font-family: inherit;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
 }
 
+.sort-select-icon,
 .sort-direction-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
   background: transparent;
   border: none;
   color: #475569;
   display: flex;
   align-items: center;
-  cursor: pointer;
-  padding: 0 2px;
+  justify-content: center;
+  padding: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -6523,7 +6547,6 @@ ol {
   transform: translateY(10px);
   transition: opacity 0.25s ease, transform 0.25s ease, background-color 0.18s ease;
   font-family: inherit;
-  box-shadow: 0 4px 14px rgba(250, 90, 30, 0.35);
 }
 
 .category-product-card:hover .btn-card-add-cart {
@@ -6532,6 +6555,7 @@ ol {
 }
 
 .btn-card-add-cart:hover {
+  box-shadow: 0 4px 14px rgba(250, 90, 30, 0.35);
   background-color: #e04a12;
 }
 
@@ -6693,7 +6717,6 @@ ol {
   z-index: 5 !important;
   opacity: 0 !important;
   transform: translateY(8px) !important;
-  box-shadow: 0 4px 12px rgba(250, 90, 30, 0.35) !important;
 }
 
 .category-product-grid.list-view .category-product-card:hover .btn-card-add-cart {
@@ -7505,10 +7528,57 @@ ol {
   }
 
   .category-toolbar {
-    flex-wrap: wrap;
-    gap: 8px;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     width: 100%;
     max-width: 100%;
+  }
+
+  .toolbar-left {
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .toolbar-results-count {
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .view-btn {
+    width: 28px;
+    height: 30px;
+  }
+
+  .mobile-filter-trigger-btn {
+    height: 32px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+
+  .toolbar-right {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .sort-select-wrapper {
+    height: 32px;
+    max-width: 100%;
+  }
+
+  .sort-select {
+    font-size: 0.75rem;
+    padding: 0 22px 0 8px;
+    max-width: 145px;
+    text-overflow: ellipsis;
+  }
+
+  .sort-select-icon {
+    right: 6px;
   }
 
   .category-product-grid {

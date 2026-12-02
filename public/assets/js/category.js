@@ -128,6 +128,9 @@ document.addEventListener('DOMContentLoaded', function () {
      3. MASTER FILTER ENGINE
      ========================================================================== */
   const productCards = Array.from(document.querySelectorAll('.category-product-card'));
+  productCards.forEach(function (card, idx) {
+    card.dataset.initialIndex = String(idx);
+  });
   const noProductsBox = document.getElementById('noProductsFoundBox');
   const visibleCountText = document.getElementById('visibleCountText');
   let activeQuickFilter = 'all';
@@ -396,16 +399,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const titleA = (a.querySelector('.card-product-title')?.textContent || '').trim().toLowerCase();
         const titleB = (b.querySelector('.card-product-title')?.textContent || '').trim().toLowerCase();
         return isAscending ? titleA.localeCompare(titleB) : titleB.localeCompare(titleA);
-      } else if (sortVal === 'newest') {
-        const idA = parseInt(a.dataset.id, 10) || 0;
-        const idB = parseInt(b.dataset.id, 10) || 0;
-        return isAscending ? idB - idA : idA - idB;
-      } else if (sortVal === 'bestseller') {
-        const isHotA = a.dataset.category === 'bestseller' ? 1 : 0;
-        const isHotB = b.dataset.category === 'bestseller' ? 1 : 0;
-        return isAscending ? isHotB - isHotA : isHotA - isHotB;
       }
-      return 0;
+      return (parseInt(a.dataset.initialIndex, 10) || 0) - (parseInt(b.dataset.initialIndex, 10) || 0);
     });
 
     cards.forEach(card => productGrid.appendChild(card));
@@ -474,6 +469,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (visibleCountText) {
       visibleCountText.textContent = totalEligible;
+    }
+    const visibleCountLabel = document.getElementById('visibleCountLabel');
+    if (visibleCountLabel) {
+      visibleCountLabel.textContent = totalEligible === 1 ? 'product' : 'products';
     }
 
     if (noProductsBox) {

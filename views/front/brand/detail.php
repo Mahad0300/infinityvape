@@ -285,7 +285,7 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="category-toolbar">
           <div class="toolbar-left">
             <span class="toolbar-results-count" id="toolbarResultsCount">
-              Showing <strong id="visibleCountText"><?= $totalCount ?></strong> products
+              <span id="visibleCountText"><?= $totalCount ?></span> <span id="visibleCountLabel"><?= ($totalCount === 1) ? 'product' : 'products' ?></span>
             </span>
             
             <!-- Grid / List Switcher -->
@@ -331,18 +331,16 @@ include dirname(__DIR__) . '/includes/header.php';
           <div class="toolbar-right">
             <div class="sort-select-wrapper">
               <select id="categorySortSelect" class="sort-select">
-                <option value="position" <?= ($currentSort === 'position') ? 'selected' : '' ?>>Featured / Position</option>
-                <option value="bestseller" <?= ($currentSort === 'bestseller') ? 'selected' : '' ?>>Best Selling</option>
+                <option value="position" <?= ($currentSort === 'position') ? 'selected' : '' ?>>Featured</option>
                 <option value="price-asc" <?= ($currentSort === 'price-asc') ? 'selected' : '' ?>>Price: Low to High</option>
                 <option value="price-desc" <?= ($currentSort === 'price-desc') ? 'selected' : '' ?>>Price: High to Low</option>
                 <option value="name" <?= ($currentSort === 'name') ? 'selected' : '' ?>>Product Name (A-Z)</option>
-                <option value="newest" <?= ($currentSort === 'newest') ? 'selected' : '' ?>>Newest Arrivals</option>
               </select>
-              <button type="button" class="sort-direction-btn" id="sortDirectionBtn" aria-label="Toggle sort direction">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <span class="sort-select-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path>
                 </svg>
-              </button>
+              </span>
             </div>
           </div>
         </div>
