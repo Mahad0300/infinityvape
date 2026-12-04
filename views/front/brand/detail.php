@@ -133,31 +133,6 @@ include dirname(__DIR__) . '/includes/header.php';
           </button>
         </div>
 
-        <style>
-          .filter-scrollable-list {
-            max-height: 275px;
-            overflow-y: auto;
-            overflow-x: hidden;
-            padding-right: 6px;
-            scrollbar-width: thin;
-            scrollbar-color: #cbd5e1 #f8fafc;
-          }
-          .filter-scrollable-list::-webkit-scrollbar {
-            width: 5px;
-          }
-          .filter-scrollable-list::-webkit-scrollbar-track {
-            background: #f8fafc;
-            border-radius: 4px;
-          }
-          .filter-scrollable-list::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 4px;
-          }
-          .filter-scrollable-list::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-          }
-        </style>
-
         <div class="filter-card">
 
           <!-- 1. Brands Filter (At the Top) -->
@@ -310,7 +285,7 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="category-toolbar">
           <div class="toolbar-left">
             <span class="toolbar-results-count" id="toolbarResultsCount">
-              Showing <strong id="visibleCountText"><?= $totalCount ?></strong> products
+              <span id="visibleCountText"><?= $totalCount ?></span> <span id="visibleCountLabel"><?= ($totalCount === 1) ? 'product' : 'products' ?></span>
             </span>
             
             <!-- Grid / List Switcher -->
@@ -356,18 +331,16 @@ include dirname(__DIR__) . '/includes/header.php';
           <div class="toolbar-right">
             <div class="sort-select-wrapper">
               <select id="categorySortSelect" class="sort-select">
-                <option value="position" <?= ($currentSort === 'position') ? 'selected' : '' ?>>Featured / Position</option>
-                <option value="bestseller" <?= ($currentSort === 'bestseller') ? 'selected' : '' ?>>Best Selling</option>
+                <option value="position" <?= ($currentSort === 'position') ? 'selected' : '' ?>>Featured</option>
                 <option value="price-asc" <?= ($currentSort === 'price-asc') ? 'selected' : '' ?>>Price: Low to High</option>
                 <option value="price-desc" <?= ($currentSort === 'price-desc') ? 'selected' : '' ?>>Price: High to Low</option>
                 <option value="name" <?= ($currentSort === 'name') ? 'selected' : '' ?>>Product Name (A-Z)</option>
-                <option value="newest" <?= ($currentSort === 'newest') ? 'selected' : '' ?>>Newest Arrivals</option>
               </select>
-              <button type="button" class="sort-direction-btn" id="sortDirectionBtn" aria-label="Toggle sort direction">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <span class="sort-select-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                   <path d="M7 15l5 5 5-5M7 9l5-5 5 5"></path>
                 </svg>
-              </button>
+              </span>
             </div>
           </div>
         </div>
@@ -488,7 +461,7 @@ include dirname(__DIR__) . '/includes/header.php';
                 ?>
                 <div class="card-rating-row">
                   <span class="card-stars" style="<?= ($cardRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $cardStars ?></span>
-                  <span class="card-reviews-count">(<?= $cardRevCount ?>)</span>
+                  <span class="card-reviews-count">(<?= $cardRevCount > 0 ? $cardRevCount : 'no reviews' ?>)</span>
                 </div>
 
                 <!-- Price Row -->
@@ -590,18 +563,23 @@ include dirname(__DIR__) . '/includes/header.php';
       .category-bottom-text p,
       .category-bottom-text li,
       .category-bottom-text div {
-        color: #475569 !important;
+        color: #1f2937 !important;
       }
-      .category-bottom-text span:not(.rte-highlight):not(mark) {
+      /* .category-bottom-text span:not(.rte-highlight):not(mark) {
         color: inherit !important;
-      }
+      } */
       .category-bottom-text p { margin: 0 0 10px; }
       .category-bottom-text ul, .category-bottom-text ol { margin: 0 0 12px 22px; padding-left: 0; }
       .category-bottom-text li { margin-bottom: 4px; }
       .category-bottom-text strong, .category-bottom-text b { color: #0f172a; font-weight: 700; }
       .category-bottom-text em, .category-bottom-text i { font-style: italic; }
       .category-bottom-text u { text-decoration: underline; }
-      .category-bottom-text a { color: #fa5a1e !important; text-decoration: underline; font-weight: 600; }
+      .category-bottom-text a { color: #077cfc !important; text-decoration: underline !important; text-decoration-color: #077cfc !important; text-underline-offset: 3px; font-weight: 600; transition: color 0.2s ease, text-decoration-color 0.2s ease; cursor: pointer; }
+      .category-bottom-text a:hover { color: #fa5a1e !important; text-decoration-color: #fa5a1e !important; }
+      .category-bottom-text a span,
+      .category-bottom-text a u { color: inherit !important; text-decoration: none !important; }
+      .category-bottom-text u:has(a),
+      .category-bottom-text span[style*="underline"]:has(a) { text-decoration: none !important; }
       .category-bottom-text mark, .category-bottom-text .rte-highlight { background-color: #fef08a !important; padding: 1px 4px; border-radius: 3px; color: #0b2545 !important; }
     </style>
     <section class="category-bottom-description">

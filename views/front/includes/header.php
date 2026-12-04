@@ -112,103 +112,103 @@ $formatNavUrl = function($link) {
 };
 
 $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
-    $hasChildren = !empty($item['children']);
-    $columns = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] === 'mega_menu_column')) : [];
-    $promos = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] === 'promo_banner')) : [];
-    $otherLinks = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] !== 'mega_menu_column' && $c['link_type'] !== 'promo_banner')) : [];
-    $isMegaMenu = !empty($columns) || !empty($promos);
-    $isDropdown = $hasChildren && !$isMegaMenu;
-    ?>
-    <?php if ($isMegaMenu):
-        $colCount = count($columns);
-        $gridClass = 'megamenu-grid';
-        if ($colCount === 2 && empty($promos)) {
-            $gridClass = 'megamenu-grid megamenu-grid-2';
-        } elseif ($colCount >= 4) {
-            $gridClass = strtolower(trim($item['title'])) === 'brands' ? 'megamenu-grid megamenu-grid-brands' : 'megamenu-grid megamenu-grid-4';
-        } elseif (strtolower(trim($item['title'])) === 'e-liquids') {
-            $gridClass = 'megamenu-grid megamenu-grid-eliquid';
-        }
-    ?>
-        <li class="nav-menu-item has-megamenu">
-          <a href="<?= htmlspecialchars($formatNavUrl($item['link_value'] ?? '#')) ?>" class="nav-menu-link">
-            <?= htmlspecialchars($item['title']) ?>
-            <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </a>
-          <div class="megamenu-panel">
-            <div class="megamenu-inner">
-              <div class="<?= $gridClass ?>">
-                <?php foreach ($columns as $col): ?>
-                  <div class="megamenu-col">
-                    <h4 class="megamenu-title"><?= htmlspecialchars($col['title']) ?></h4>
-                    <?php if (!empty($col['children'])): ?>
-                      <ul class="megamenu-links">
-                        <?php foreach ($col['children'] as $link):
-                          $isHl = (!empty($link['subtitle']) && stripos($link['subtitle'], 'highlight') !== false) ||
-                                  (stripos($link['title'], 'shop all') !== false) ||
-                                  (stripos($link['title'], 'view all') !== false);
-                        ?>
-                          <li>
-                            <a href="<?= htmlspecialchars($formatNavUrl($link['link_value'] ?? '#')) ?>" class="<?= $isHl ? 'megamenu-highlight-link' : '' ?>">
-                              <?= htmlspecialchars($link['title']) ?>
-                            </a>
-                          </li>
-                        <?php endforeach; ?>
-                      </ul>
-                    <?php endif; ?>
-                  </div>
-                <?php endforeach; ?>
+          $hasChildren = !empty($item['children']);
+          $columns = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] === 'mega_menu_column')) : [];
+          $promos = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] === 'promo_banner')) : [];
+          $otherLinks = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] !== 'mega_menu_column' && $c['link_type'] !== 'promo_banner')) : [];
+          $isMegaMenu = !empty($columns) || !empty($promos);
+          $isDropdown = $hasChildren && !$isMegaMenu;
+        ?>
+          <?php if ($isMegaMenu): 
+            $colCount = count($columns);
+            $gridClass = 'megamenu-grid';
+            if ($colCount === 2 && empty($promos)) {
+              $gridClass = 'megamenu-grid megamenu-grid-2';
+            } elseif ($colCount >= 4) {
+              $gridClass = strtolower(trim($item['title'])) === 'brands' ? 'megamenu-grid megamenu-grid-brands' : 'megamenu-grid megamenu-grid-4';
+            } elseif (strtolower(trim($item['title'])) === 'e-liquids') {
+              $gridClass = 'megamenu-grid megamenu-grid-eliquid';
+            }
+          ?>
+            <li class="nav-menu-item has-megamenu">
+              <a href="<?= htmlspecialchars($formatNavUrl($item['link_value'] ?? '#')) ?>" class="nav-menu-link">
+                <?= htmlspecialchars($item['title']) ?>
+                <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </a>
+              <div class="megamenu-panel">
+                <div class="megamenu-inner">
+                  <div class="<?= $gridClass ?>">
+                    <?php foreach ($columns as $col): ?>
+                      <div class="megamenu-col">
+                        <h4 class="megamenu-title"><?= htmlspecialchars($col['title']) ?></h4>
+                        <?php if (!empty($col['children'])): ?>
+                          <ul class="megamenu-links">
+                            <?php foreach ($col['children'] as $link): 
+                              $isHl = (!empty($link['subtitle']) && stripos($link['subtitle'], 'highlight') !== false) || 
+                                      (stripos($link['title'], 'shop all') !== false) || 
+                                      (stripos($link['title'], 'view all') !== false);
+                            ?>
+                              <li>
+                                <a href="<?= htmlspecialchars($formatNavUrl($link['link_value'] ?? '#')) ?>" class="<?= $isHl ? 'megamenu-highlight-link' : '' ?>">
+                                  <?= htmlspecialchars($link['title']) ?>
+                                </a>
+                              </li>
+                            <?php endforeach; ?>
+                          </ul>
+                        <?php endif; ?>
+                      </div>
+                    <?php endforeach; ?>
 
-                <?php foreach ($promos as $promo): ?>
-                  <div class="megamenu-promo-col">
-                    <a href="<?= htmlspecialchars($formatNavUrl($promo['link_value'] ?? '#')) ?>" class="megamenu-promo-link" style="position: relative; display: block; overflow: hidden; border-radius: var(--radius-md);">
-                      <?php if (!empty($promo['image_url'])): ?>
-                        <img src="<?= htmlspecialchars($formatNavUrl($promo['image_url'])) ?>" alt="<?= htmlspecialchars(image_alt_from_path($promo['image_url'], $promo['title'])) ?>" class="megamenu-promo-img">
-                      <?php endif; ?>
-                      <?php if (!empty($promo['subtitle'])): ?>
-                        <div class="megamenu-promo-overlay" style="position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 16px; background: linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.55) 60%, transparent 100%); color: #fff;">
-                          <span style="display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: #5c56e8; color: #fff; padding: 2px 7px; border-radius: 4px; margin-bottom: 4px;">Featured Offer</span>
-                          <div style="font-weight: 700; font-size: 14px; color: #fff; line-height: 1.25;"><?= htmlspecialchars($promo['title']) ?></div>
-                          <div style="font-size: 11.5px; color: #cbd5e1; margin-top: 3px; font-weight: 400;"><?= htmlspecialchars($promo['subtitle']) ?></div>
-                        </div>
-                      <?php endif; ?>
-                    </a>
+                    <?php foreach ($promos as $promo): ?>
+                      <div class="megamenu-promo-col">
+                        <a href="<?= htmlspecialchars($formatNavUrl($promo['link_value'] ?? '#')) ?>" class="megamenu-promo-link" style="position: relative; display: block; overflow: hidden; border-radius: var(--radius-md);">
+                          <?php if (!empty($promo['image_url'])): ?>
+                            <img src="<?= htmlspecialchars($formatNavUrl($promo['image_url'])) ?>" alt="<?= htmlspecialchars(image_alt_from_path($promo['image_url'], $promo['title'])) ?>" class="megamenu-promo-img">
+                          <?php endif; ?>
+                          <?php if (!empty($promo['subtitle'])): ?>
+                            <div class="megamenu-promo-overlay" style="position: absolute; bottom: 0; left: 0; right: 0; padding: 14px 16px; background: linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.55) 60%, transparent 100%); color: #fff;">
+                              <span style="display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; background: #5c56e8; color: #fff; padding: 2px 7px; border-radius: 4px; margin-bottom: 4px;">Featured Offer</span>
+                              <div style="font-weight: 700; font-size: 14px; color: #fff; line-height: 1.25;"><?= htmlspecialchars($promo['title']) ?></div>
+                              <div style="font-size: 11.5px; color: #cbd5e1; margin-top: 3px; font-weight: 400;"><?= htmlspecialchars($promo['subtitle']) ?></div>
+                            </div>
+                          <?php endif; ?>
+                        </a>
+                      </div>
+                    <?php endforeach; ?>
                   </div>
-                <?php endforeach; ?>
+                </div>
               </div>
-            </div>
-          </div>
-        </li>
-    <?php elseif ($isDropdown): ?>
-        <li class="nav-menu-item has-dropdown">
-          <a href="<?= htmlspecialchars($formatNavUrl($item['link_value'] ?? '#')) ?>" class="nav-menu-link">
-            <?= htmlspecialchars($item['title']) ?>
-            <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <polyline points="6 9 12 15 18 9"></polyline>
-            </svg>
-          </a>
-          <ul class="nav-dropdown">
-            <?php foreach ($otherLinks as $child):
-              $isHl = (!empty($child['subtitle']) && stripos($child['subtitle'], 'highlight') !== false) ||
-                      (stripos($child['title'], 'shop all') !== false);
-            ?>
-              <li>
-                <a href="<?= htmlspecialchars($formatNavUrl($child['link_value'] ?? '#')) ?>" class="nav-dropdown-link <?= $isHl ? 'dropdown-highlight-link' : '' ?>">
-                  <?= htmlspecialchars($child['title']) ?>
-                </a>
-              </li>
-            <?php endforeach; ?>
-          </ul>
-        </li>
-    <?php else: ?>
-        <li class="nav-menu-item">
-          <a href="<?= htmlspecialchars($formatNavUrl($item['link_value'] ?? '#')) ?>" class="nav-menu-link">
-            <?= htmlspecialchars($item['title']) ?>
-          </a>
-        </li>
-    <?php endif; ?>
+            </li>
+          <?php elseif ($isDropdown): ?>
+            <li class="nav-menu-item has-dropdown">
+              <a href="<?= htmlspecialchars($formatNavUrl($item['link_value'] ?? '#')) ?>" class="nav-menu-link">
+                <?= htmlspecialchars($item['title']) ?>
+                <svg class="nav-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </a>
+              <ul class="nav-dropdown">
+                <?php foreach ($otherLinks as $child): 
+                  $isHl = (!empty($child['subtitle']) && stripos($child['subtitle'], 'highlight') !== false) || 
+                          (stripos($child['title'], 'shop all') !== false);
+                ?>
+                  <li>
+                    <a href="<?= htmlspecialchars($formatNavUrl($child['link_value'] ?? '#')) ?>" class="nav-dropdown-link <?= $isHl ? 'dropdown-highlight-link' : '' ?>">
+                      <?= htmlspecialchars($child['title']) ?>
+                    </a>
+                  </li>
+                <?php endforeach; ?>
+              </ul>
+            </li>
+          <?php else: ?>
+            <li class="nav-menu-item">
+              <a href="<?= htmlspecialchars($formatNavUrl($item['link_value'] ?? '#')) ?>" class="nav-menu-link">
+                <?= htmlspecialchars($item['title']) ?>
+              </a>
+            </li>
+          <?php endif; ?>
     <?php
 };
 ?>
@@ -217,6 +217,7 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
   <title><?php echo htmlspecialchars($page_title); ?></title>
   <link rel="icon" type="image/jpeg" href="<?= function_exists('url') ? url('favicon.jpg') : 'favicon.jpg' ?>">
   <?php if (!empty($meta_description)): ?>
@@ -430,12 +431,6 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
               </button>
               <div class="mobile-submenu-collapse">
                 <div class="mobile-submenu-inner">
-                  <?php if (!empty($item['link_value']) && $item['link_value'] !== '#'): ?>
-                    <a href="<?= htmlspecialchars($formatNavUrl($item['link_value'])) ?>" class="mobile-submenu-link highlight">
-                      Shop All <?= htmlspecialchars($item['title']) ?> &rarr;
-                    </a>
-                  <?php endif; ?>
-
                   <!-- Columns with Sub-links -->
                   <?php foreach ($columns as $col): ?>
                     <div class="mobile-subgroup">

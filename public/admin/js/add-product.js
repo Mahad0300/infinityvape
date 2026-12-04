@@ -151,6 +151,17 @@ document.addEventListener('DOMContentLoaded', () => {
                 document.execCommand('hiliteColor', false, '#fef08a');
               }
             }
+          } else if (cmd === 'insertTable') {
+            const rowsInput = prompt('How many specification rows?', '4');
+            if (rowsInput === null) return;
+            const rowCount = Math.min(Math.max(parseInt(rowsInput, 10) || 4, 1), 30);
+            let rowsHtml = '';
+            for (let i = 1; i <= rowCount; i++) {
+              rowsHtml += `<tr><th>Specification ${i}</th><td>Value ${i}</td></tr>`;
+            }
+            const tableHtml = `<table><tbody>${rowsHtml}</tbody></table><p><br></p>`;
+            content.focus();
+            document.execCommand('insertHTML', false, tableHtml);
           } else if (cmd === 'unlink') {
             document.execCommand('unlink', false, null);
           } else {
@@ -169,6 +180,27 @@ document.addEventListener('DOMContentLoaded', () => {
           el.style.fontFamily = '';
           el.style.fontSize = '';
           el.style.lineHeight = '';
+
+          // Clean messy Word/Excel/Web inline table styles so storefront UI table applies cleanly
+          if (['TABLE', 'THEAD', 'TBODY', 'TFOOT', 'TR', 'TH', 'TD', 'COLGROUP', 'COL'].includes(el.tagName)) {
+            el.removeAttribute('width');
+            el.removeAttribute('height');
+            el.removeAttribute('border');
+            el.removeAttribute('cellpadding');
+            el.removeAttribute('cellspacing');
+            el.removeAttribute('bgcolor');
+            el.removeAttribute('align');
+            el.removeAttribute('valign');
+            el.removeAttribute('class');
+            el.style.width = '';
+            el.style.minWidth = '';
+            el.style.maxWidth = '';
+            el.style.height = '';
+            el.style.border = '';
+            el.style.borderColor = '';
+            el.style.padding = '';
+            el.style.margin = '';
+          }
 
           // Check background: only keep real deliberate yellow highlight (#fef08a)
           const bg = (el.style.backgroundColor || el.style.background || '').toLowerCase().replace(/\s+/g, '');
@@ -256,110 +288,186 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // ==========================================================================
-  // 3. Multi-Media Gallery Uploader (DataTransfer for Multiple Files)
+  // 3. Multi-Media Gallery Uploader (Instant AJAX Upload — avoids Namecheap post_max_size/timeout)
   // ==========================================================================
   const productMediaInput = document.getElementById('productMediaInput');
   const mediaDropzone = document.getElementById('mediaDropzone');
   const mediaPreviewGrid = document.getElementById('mediaPreviewGrid');
   const featuredImageIndexInput = document.getElementById('featuredImageIndex');
 
-  let selectedFilesDT = new DataTransfer();
-  let featuredIndex = 0;
+  let pendingImageUploads = 0;
+  let waitingForSubmit = false;
+  let activeUploadCount = 0;
+  const uploadTaskQueue = [];
+  const MAX_CONCURRENT_UPLOADS = 2;
 
-  function renderMediaPreviews() {
-    if (!mediaPreviewGrid) return;
-    mediaPreviewGrid.innerHTML = '';
-
-    if (selectedFilesDT.files.length === 0) {
-      mediaPreviewGrid.style.display = 'none';
-      featuredIndex = 0;
-      if (featuredImageIndexInput) featuredImageIndexInput.value = '0';
-      return;
-    }
-
-    if (featuredIndex >= selectedFilesDT.files.length) {
-      featuredIndex = 0;
-    }
-    if (featuredImageIndexInput) {
-      featuredImageIndexInput.value = featuredIndex;
-    }
-
-    mediaPreviewGrid.classList.remove('d-none');
-    mediaPreviewGrid.style.display = 'grid';
-
-    Array.from(selectedFilesDT.files).forEach((file, idx) => {
-      const isFeatured = (idx === featuredIndex);
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        const item = document.createElement('div');
-        item.className = 'media-preview-item' + (isFeatured ? ' is-featured' : '');
-        item.innerHTML = `
-          <img src="${e.target.result}" alt="${file.name}">
-          ${isFeatured ? '<span class="media-preview-badge">★ Featured</span>' : ''}
-          ${!isFeatured ? '<button type="button" class="media-set-featured-btn" title="Set as featured image">Set as Featured</button>' : ''}
-          <button type="button" class="media-preview-remove" data-index="${idx}" title="Remove image">&times;</button>
-        `;
-        mediaPreviewGrid.appendChild(item);
-
-        // Remove button
-        item.querySelector('.media-preview-remove').addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          removeFileAtIndex(idx);
+  function processUploadQueue() {
+    while (activeUploadCount < MAX_CONCURRENT_UPLOADS && uploadTaskQueue.length > 0) {
+      const task = uploadTaskQueue.shift();
+      activeUploadCount++;
+      Promise.resolve()
+        .then(task)
+        .finally(() => {
+          activeUploadCount = Math.max(0, activeUploadCount - 1);
+          processUploadQueue();
         });
+    }
+  }
 
-        // Set as featured button or clicking card
-        const setFeaturedBtn = item.querySelector('.media-set-featured-btn');
-        if (setFeaturedBtn) {
-          setFeaturedBtn.addEventListener('click', (ev) => {
-            ev.stopPropagation();
-            featuredIndex = idx;
-            if (featuredImageIndexInput) featuredImageIndexInput.value = featuredIndex;
-            renderMediaPreviews();
-          });
+  function enqueueImageUpload(task) {
+    uploadTaskQueue.push(task);
+    processUploadQueue();
+  }
+
+  async function fetchUploadJsonWithRetry(url, buildFormData, maxRetries = 2) {
+    let lastErr = null;
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        const res = await fetch(url, { method: 'POST', body: buildFormData(), credentials: 'same-origin' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } catch (err) {
+        lastErr = err;
+        if (attempt < maxRetries) {
+          await new Promise(r => setTimeout(r, 450 * (attempt + 1)));
         }
+      }
+    }
+    throw lastErr;
+  }
 
-        item.addEventListener('click', (ev) => {
-          if (ev.target.closest('.media-preview-remove')) return;
-          featuredIndex = idx;
-          if (featuredImageIndexInput) featuredImageIndexInput.value = featuredIndex;
-          renderMediaPreviews();
-        });
-      };
-      reader.readAsDataURL(file);
+  function setProductSubmitButtonsState(disabled, label) {
+    const btns = document.querySelectorAll('#productMainForm button[type="submit"], button[type="submit"][form="productMainForm"]');
+    btns.forEach(btn => {
+      if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML;
+      btn.disabled = disabled;
+      btn.style.opacity = disabled ? '0.7' : '';
+      btn.style.pointerEvents = disabled ? 'none' : '';
+      if (disabled && label) {
+        const span = btn.querySelector('span');
+        if (span) span.textContent = label;
+        else btn.textContent = label;
+      } else if (!disabled && btn.dataset.origHtml) {
+        btn.innerHTML = btn.dataset.origHtml;
+      }
     });
   }
 
-  function removeFileAtIndex(idxToRemove) {
-    const newDT = new DataTransfer();
-    Array.from(selectedFilesDT.files).forEach((f, idx) => {
-      if (idx !== idxToRemove) {
-        newDT.items.add(f);
+  async function warmUpAndSubmitProductForm(form, label) {
+    if (!form) return;
+    setProductSubmitButtonsState(true, label || 'Publishing Product...');
+    const keepAliveUrl = new URL('keep-alive', document.baseURI).href;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(keepAliveUrl, { method: 'GET', credentials: 'same-origin', cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json().catch(() => null);
+          if (data && data.ok && data.csrf_token) {
+            document.querySelectorAll('input[name="_token"]').forEach(inp => {
+              inp.value = data.csrf_token;
+            });
+          }
+          break;
+        }
+      } catch (_) {
+        if (attempt === 0) {
+          await new Promise(r => setTimeout(r, 350));
+        }
       }
-    });
-    selectedFilesDT = newDT;
-    if (productMediaInput) {
-      productMediaInput.files = selectedFilesDT.files;
     }
+    form.submit();
+  }
 
-    if (featuredIndex === idxToRemove) {
-      featuredIndex = 0;
-    } else if (featuredIndex > idxToRemove) {
-      featuredIndex--;
+  function onImageUploadSettled() {
+    pendingImageUploads = Math.max(0, pendingImageUploads - 1);
+    if (waitingForSubmit) {
+      if (pendingImageUploads > 0) {
+        setProductSubmitButtonsState(true, `Uploading images (${pendingImageUploads} left)...`);
+      } else {
+        waitingForSubmit = false;
+        const form = document.getElementById('productMainForm');
+        warmUpAndSubmitProductForm(form, 'Publishing Product...');
+      }
     }
+  }
 
-    renderMediaPreviews();
+  function uploadGalleryFileAjax(file) {
+    if (!mediaPreviewGrid || !file || !file.type || !file.type.startsWith('image/')) return;
+    mediaPreviewGrid.classList.remove('d-none');
+    mediaPreviewGrid.style.display = 'grid';
+
+    const tempObjUrl = URL.createObjectURL(file);
+    const item = document.createElement('div');
+    item.className = 'media-preview-item is-uploading';
+    item.setAttribute('data-existing', '1');
+    item.style.opacity = '0.7';
+    item.innerHTML = `
+      <img src="${tempObjUrl}" alt="${file.name.replace(/"/g, '&quot;')}">
+      <span class="media-preview-badge" style="background:#0284c7;">Uploading...</span>
+    `;
+    mediaPreviewGrid.appendChild(item);
+
+    const uploadUrl = new URL('upload-variant-image', document.baseURI).href;
+    pendingImageUploads++;
+
+    enqueueImageUpload(() =>
+      fetchUploadJsonWithRetry(uploadUrl, () => {
+        const fd = new FormData();
+        fd.append('image', file);
+        return fd;
+      }, 2)
+      .then(data => {
+        if (data && data.success && data.image_url) {
+          const cleanImg = data.image_url.replace(/^\/+/, '');
+          const resolvedAssetUrl = data.asset_url || getAssetUrl(data.image_url);
+          const alreadyHasFeatured = !!mediaPreviewGrid.querySelector('.media-preview-item.is-featured');
+          item.classList.remove('is-uploading');
+          item.style.opacity = '';
+          if (!alreadyHasFeatured) item.classList.add('is-featured');
+          item.innerHTML = `
+            <img src="${resolvedAssetUrl}" alt="${file.name.replace(/"/g, '&quot;')}">
+            <input type="hidden" name="existing_images[]" value="${cleanImg}">
+            <button type="button" class="media-preview-remove btn-remove-existing-img" title="Remove">&times;</button>
+            ${!alreadyHasFeatured ? '<span class="media-preview-badge">★ Featured</span>' : '<button type="button" class="media-set-featured-btn" title="Set as featured image">Set as Featured</button>'}
+          `;
+          bindMediaItemEvents(item);
+          if (!alreadyHasFeatured) {
+            const pImg = document.getElementById('productImageUrl');
+            if (pImg) pImg.value = cleanImg;
+            if (featuredImageIndexInput) featuredImageIndexInput.value = '0';
+          }
+        } else {
+          item.remove();
+          if (mediaPreviewGrid.querySelectorAll('.media-preview-item').length === 0) {
+            mediaPreviewGrid.style.display = 'none';
+          }
+          alert((data && data.error) ? data.error : `Failed to upload image: ${file.name}`);
+        }
+      })
+      .catch(err => {
+        console.warn('Gallery image upload error:', err);
+        item.remove();
+        if (mediaPreviewGrid.querySelectorAll('.media-preview-item').length === 0) {
+          mediaPreviewGrid.style.display = 'none';
+        }
+        alert(`Network error uploading image: ${file.name}. Please try again.`);
+      })
+      .finally(() => {
+        try { URL.revokeObjectURL(tempObjUrl); } catch (_) {}
+        onImageUploadSettled();
+      })
+    );
   }
 
   function addFiles(filesList) {
     Array.from(filesList).forEach(file => {
       if (file.type && file.type.startsWith('image/')) {
-        selectedFilesDT.items.add(file);
+        uploadGalleryFileAjax(file);
       }
     });
     if (productMediaInput) {
-      productMediaInput.files = selectedFilesDT.files;
+      productMediaInput.value = '';
     }
-    renderMediaPreviews();
   }
 
   if (mediaDropzone && productMediaInput) {
@@ -389,6 +497,31 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
   }
+
+  // Session Keep-Alive & CSRF Token Auto-Refresh (prevents Namecheap session timeout on long forms)
+  (function initAdminKeepAlive() {
+    let lastPing = Date.now();
+    const keepAliveUrl = new URL('keep-alive', document.baseURI).href;
+    function pingSession() {
+      lastPing = Date.now();
+      fetch(keepAliveUrl, { method: 'GET', credentials: 'same-origin', cache: 'no-store' })
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (data && data.ok && data.csrf_token) {
+            document.querySelectorAll('input[name="_token"]').forEach(inp => {
+              inp.value = data.csrf_token;
+            });
+          }
+        })
+        .catch(() => {});
+    }
+    setInterval(pingSession, 90 * 1000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (Date.now() - lastPing) > 60 * 1000) {
+        pingSession();
+      }
+    });
+  })();
 
   // ==========================================================================
   // 4. SHOPIFY-STYLE DYNAMIC VARIANTS MANAGER (NO HARDCODED DEFAULTS)
@@ -1249,13 +1382,15 @@ document.addEventListener('DOMContentLoaded', () => {
             };
             reader.readAsDataURL(file);
 
-            // 2. Upload to server asynchronously and set image_url on all children
+            // 2. Upload to server asynchronously with retry and set image_url on all children
             const uploadUrl = new URL('upload-variant-image', document.baseURI).href;
-            const fd = new FormData();
-            fd.append('image', file);
-
-            fetch(uploadUrl, { method: 'POST', body: fd })
-              .then(r => r.json())
+            pendingImageUploads++;
+            enqueueImageUpload(() =>
+              fetchUploadJsonWithRetry(uploadUrl, () => {
+                const fd = new FormData();
+                fd.append('image', file);
+                return fd;
+              }, 2)
               .then(data => {
                 if (data && data.success && data.image_url) {
                   const resolvedAssetUrl = data.asset_url || getAssetUrl(data.image_url);
@@ -1290,9 +1425,13 @@ document.addEventListener('DOMContentLoaded', () => {
                       if (hiddenInput) hiddenInput.value = data.image_url;
                     }
                   });
+                  // Clear file input so the already-uploaded image is not re-uploaded on form submit
+                  groupFileInput.value = '';
                 }
               })
-              .catch(err => console.warn('Group image upload error:', err));
+              .catch(err => console.warn('Group image upload error:', err))
+              .finally(() => onImageUploadSettled())
+            );
           });
         }
 
@@ -1549,13 +1688,15 @@ document.addEventListener('DOMContentLoaded', () => {
           };
           reader.readAsDataURL(file);
 
-          // Upload to server asynchronously and set variant image_url
+          // Upload to server asynchronously with retry and set variant image_url
           const uploadUrl = new URL('upload-variant-image', document.baseURI).href;
-          const fd = new FormData();
-          fd.append('image', file);
-
-          fetch(uploadUrl, { method: 'POST', body: fd })
-            .then(r => r.json())
+          pendingImageUploads++;
+          enqueueImageUpload(() =>
+            fetchUploadJsonWithRetry(uploadUrl, () => {
+              const fd = new FormData();
+              fd.append('image', file);
+              return fd;
+            }, 2)
             .then(data => {
               if (data && data.success && data.image_url) {
                 const resolvedAssetUrl = data.asset_url || getAssetUrl(data.image_url);
@@ -1576,9 +1717,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Sync into Media Assets card immediately
                 syncVariantImageToMediaGallery(data.image_url, resolvedAssetUrl);
+                // Clear file input so the already-uploaded image is not re-uploaded on form submit
+                fileInput.value = '';
               }
             })
-            .catch(err => console.warn('Child variant upload error:', err));
+            .catch(err => console.warn('Child variant upload error:', err))
+            .finally(() => onImageUploadSettled())
+          );
         }
       });
     }
@@ -2006,7 +2151,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const content = rte.querySelector('.rte-editor-content');
         const textarea = rte.querySelector('textarea');
         if (content && textarea) {
-          textarea.value = content.innerHTML;
+          const textOnly = content.innerText.trim();
+          textarea.value = (textOnly === '' && !content.querySelector('img')) ? '' : content.innerHTML.trim();
         }
       });
 
@@ -2023,6 +2169,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         tagsInput.value = tagsArray.join(', ');
       }
+
+      // Wait briefly if any AJAX image uploads are still finishing before sending POST
+      e.preventDefault();
+      if (pendingImageUploads > 0) {
+        waitingForSubmit = true;
+        setProductSubmitButtonsState(true, `Uploading images (${pendingImageUploads} left)...`);
+        return false;
+      }
+
+      warmUpAndSubmitProductForm(productForm, 'Publishing Product...');
     });
   }
 });

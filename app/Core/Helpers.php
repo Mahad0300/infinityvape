@@ -100,6 +100,17 @@ if (!function_exists('redirect')) {
 if (!function_exists('session_init')) {
     function session_init() {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            // Keep sessions alive for 4 hours & isolate from shared hosting /tmp GC wipes
+            @ini_set('session.gc_maxlifetime', '14400');
+            @ini_set('session.cookie_lifetime', '0');
+            $sessDir = dirname(dirname(__DIR__)) . '/storage/framework/sessions';
+            if (!is_dir($sessDir)) {
+                @mkdir($sessDir, 0755, true);
+            }
+            if (is_dir($sessDir) && is_writable($sessDir)) {
+                @session_save_path($sessDir);
+            }
+
             $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
                 || (isset($_SERVER['SERVER_PORT']) && $_SERVER['SERVER_PORT'] == 443)
                 || (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https');

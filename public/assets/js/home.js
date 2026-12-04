@@ -88,140 +88,18 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-
-
-  // 4. Blog Section Slider Navigation
-  const blogSection = document.querySelector('.blog-showcase-section');
-  if (blogSection) {
-    const blogGrid = blogSection.querySelector('.blog-cards-grid');
-    const blogPrev = blogSection.querySelector('.blog-prev-btn');
-    const blogNext = blogSection.querySelector('.blog-next-btn');
-
-    if (blogGrid && blogPrev && blogNext) {
-      const getBlogStep = () => {
-        const firstCard = blogGrid.querySelector('.blog-card');
-        if (firstCard) {
-          const style = window.getComputedStyle(blogGrid);
-          const gap = parseFloat(style.columnGap || style.gap || '14') || 14;
-          return firstCard.offsetWidth + gap;
-        }
-        return blogGrid.clientWidth || 300;
-      };
-
-      blogNext.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const step = getBlogStep();
-        const maxScroll = blogGrid.scrollWidth - blogGrid.clientWidth;
-
-        if (maxScroll <= 0) return;
-
-        if (blogGrid.scrollLeft >= maxScroll - 10) {
-          blogGrid.scrollTo({ left: 0, behavior: 'smooth' });
-        } else {
-          blogGrid.scrollBy({ left: step, behavior: 'smooth' });
-        }
-      });
-
-      blogPrev.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const step = getBlogStep();
-        const maxScroll = blogGrid.scrollWidth - blogGrid.clientWidth;
-
-        if (maxScroll <= 0) return;
-
-        if (blogGrid.scrollLeft <= 10) {
-          blogGrid.scrollTo({ left: maxScroll, behavior: 'smooth' });
-        } else {
-          blogGrid.scrollBy({ left: -step, behavior: 'smooth' });
-        }
-      });
+  // 4. Pass clicked home showcase section category ID for accurate product breadcrumbs (keeps /product/{slug} clean)
+  const setHomeBreadcrumbCookie = (target) => {
+    if (!target || typeof target.closest !== 'function') return;
+    const link = target.closest('.product-card[data-breadcrumb-cid] a');
+    if (!link) return;
+    const card = link.closest('.product-card[data-breadcrumb-cid]');
+    const cid = card ? parseInt(card.getAttribute('data-breadcrumb-cid'), 10) : 0;
+    if (cid > 0) {
+      document.cookie = 'iv_bc_cid=' + encodeURIComponent(String(cid)) + '; path=/; max-age=20; SameSite=Lax';
     }
-  }
+  };
+  document.addEventListener('pointerdown', (e) => setHomeBreadcrumbCookie(e.target), true);
+  document.addEventListener('click', (e) => setHomeBreadcrumbCookie(e.target), true);
 
-  // 5. Dynamic Hero Banner Slider Controls & Auto-Rotation
-  const heroWrapper = document.getElementById('heroSliderWrapper');
-  if (heroWrapper) {
-    const slides = heroWrapper.querySelectorAll('.hero-slide-item');
-    const dots = heroWrapper.querySelectorAll('.hero-slider-dot');
-    const prevBtn = heroWrapper.querySelector('#heroPrevBtn');
-    const nextBtn = heroWrapper.querySelector('#heroNextBtn');
-    let currentIndex = 0;
-    let autoPlayTimer = null;
-
-    if (slides.length > 1) {
-      const showSlide = (index) => {
-        if (index < 0) {
-          index = slides.length - 1;
-        } else if (index >= slides.length) {
-          index = 0;
-        }
-        currentIndex = index;
-
-        slides.forEach((slide, idx) => {
-          if (idx === currentIndex) {
-            slide.classList.add('active');
-          } else {
-            slide.classList.remove('active');
-          }
-        });
-
-        dots.forEach((dot, idx) => {
-          if (idx === currentIndex) {
-            dot.classList.add('active');
-          } else {
-            dot.classList.remove('active');
-          }
-        });
-      };
-
-      const startAutoPlay = () => {
-        stopAutoPlay();
-        autoPlayTimer = setInterval(() => {
-          showSlide(currentIndex + 1);
-        }, 5500);
-      };
-
-      const stopAutoPlay = () => {
-        if (autoPlayTimer) {
-          clearInterval(autoPlayTimer);
-          autoPlayTimer = null;
-        }
-      };
-
-      if (nextBtn) {
-        nextBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          showSlide(currentIndex + 1);
-          startAutoPlay();
-        });
-      }
-
-      if (prevBtn) {
-        prevBtn.addEventListener('click', (e) => {
-          e.preventDefault();
-          showSlide(currentIndex - 1);
-          startAutoPlay();
-        });
-      }
-
-      dots.forEach((dot) => {
-        dot.addEventListener('click', (e) => {
-          e.preventDefault();
-          const targetIndex = parseInt(dot.getAttribute('data-index'), 10);
-          if (!isNaN(targetIndex)) {
-            showSlide(targetIndex);
-            startAutoPlay();
-          }
-        });
-      });
-
-      heroWrapper.addEventListener('mouseenter', stopAutoPlay);
-      heroWrapper.addEventListener('mouseleave', startAutoPlay);
-
-      // Start initial auto play
-      startAutoPlay();
-    }
-  }
 });

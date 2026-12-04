@@ -26,8 +26,8 @@ $categorySlug = $product['category_slug'] ?? strtolower(trim(preg_replace('/[^A-
 // Pattern: Home > (parent category) > Product Title
 // If child category (e.g. 5,000+ Puffs), resolve its parent category (e.g. Disposable)
 // If already top-level parent category (e.g. Disposable), use directly
-$parentCategoryName = $product['parent_category_name'] ?? null;
-$parentCategorySlug = $product['parent_category_slug'] ?? null;
+$parentCategoryName = !empty($breadcrumbCategory['name']) ? $breadcrumbCategory['name'] : ($product['parent_category_name'] ?? null);
+$parentCategorySlug = !empty($breadcrumbCategory['slug']) ? $breadcrumbCategory['slug'] : ($product['parent_category_slug'] ?? null);
 
 if (empty($parentCategoryName) && class_exists('\App\Models\Collection')) {
   $collId = $product['collection_id'] ?? null;
@@ -202,8 +202,13 @@ include dirname(__DIR__) . '/includes/header.php';
       <div class="product-info-col">
         
         <!-- Brand Name -->
+        <?php
+        $brandUrl = class_exists('\App\Models\Brand')
+          ? \App\Models\Brand::getUrl(!empty($product['brand_slug']) ? $product['brand_slug'] : (!empty($product['brand_id']) ? (string) $product['brand_id'] : trim($brandSlug, '-')))
+          : url('brand/' . rawurlencode(trim($brandSlug, '-')));
+        ?>
         <div class="product-brand-tag">
-          <a href="<?= url('collection/' . urlencode($categorySlug) . '?brand=' . urlencode(strtolower($brandName))) ?>">
+          <a href="<?= htmlspecialchars($brandUrl) ?>">
             <?= htmlspecialchars(strtoupper($brandName)) ?>
           </a>
         </div>
@@ -292,11 +297,29 @@ include dirname(__DIR__) . '/includes/header.php';
                 <line x1="6" y1="11" x2="6" y2="13"></line>
                 <line x1="10" y1="11" x2="10" y2="13"></line>
               </svg>
-              <?php else: ?>
+              <?php elseif (strpos($icon, 'cap') !== false || strpos($icon, 'liquid') !== false || strpos($icon, 'bottle') !== false): ?>
               <!-- Capacity / Flask Icon -->
               <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M10 2v5l-4.5 9A4 4 0 0 0 9 21h6a4 4 0 0 0 3.5-5L14 7V2"></path>
                 <line x1="8.5" y1="14" x2="15.5" y2="14"></line>
+              </svg>
+              <?php elseif (strpos($icon, 'watt') !== false || strpos($icon, 'power') !== false): ?>
+              <!-- Power / Wattage Bolt Icon -->
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <?php elseif (strpos($icon, 'coil') !== false || strpos($icon, 'mesh') !== false || strpos($icon, 'ohm') !== false): ?>
+              <!-- Coil / Mesh Icon -->
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 8c2-2 4-2 6 0s4 2 6 0 4-2 4 0"></path>
+                <path d="M4 12c2-2 4-2 6 0s4 2 6 0 4-2 4 0"></path>
+                <path d="M4 16c2-2 4-2 6 0s4 2 6 0 4-2 4 0"></path>
+              </svg>
+              <?php else: ?>
+              <!-- General Feature Check Icon -->
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
               </svg>
               <?php endif; ?>
             </div>
@@ -806,7 +829,9 @@ include dirname(__DIR__) . '/includes/header.php';
      ========================================== -->
 <?php
 $hasDesc = !empty(trim(strip_tags($product['long_desc'] ?? '')));
-$hasMoreInfo = !empty($productSpecs);
+$specsRichContent = trim($product['specifications_content'] ?? '');
+$hasRichSpecs = !empty(trim(strip_tags($specsRichContent)));
+$hasMoreInfo = $hasRichSpecs || !empty($productSpecs);
 $hasReviews = true;  // Customers can submit reviews and read approved reviews
 $hasFaqs = !empty($productFaqs);
 $hasRelatedPosts = !empty(trim(strip_tags($product['related_posts_content'] ?? ''))) || !empty($relatedPosts);
@@ -865,16 +890,22 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
       <?php if ($hasMoreInfo): ?>
       <div class="product-tab-pane <?= $firstTabId === 'tab-more-info' ? 'active' : '' ?>" id="tab-more-info" role="tabpanel" aria-labelledby="btn-tab-more-info">
         <div class="tab-specs-table-wrap">
-          <table class="tab-specs-table">
-            <tbody>
-              <?php foreach ($productSpecs as $specKey => $specVal): ?>
-              <tr>
-                <th scope="row"><?= htmlspecialchars($specKey) ?></th>
-                <td><?= htmlspecialchars($specVal) ?></td>
-              </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
+          <?php if ($hasRichSpecs): ?>
+            <div class="tab-specs-rich-content">
+              <?= $specsRichContent ?>
+            </div>
+          <?php else: ?>
+            <table class="tab-specs-table">
+              <tbody>
+                <?php foreach ($productSpecs as $specKey => $specVal): ?>
+                <tr>
+                  <th scope="row"><?= htmlspecialchars($specKey) ?></th>
+                  <td><?= htmlspecialchars($specVal) ?></td>
+                </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          <?php endif; ?>
         </div>
       </div>
       <?php endif; ?>
@@ -1057,6 +1088,12 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
           $relCompPrice = (float) ($rel['compare_price'] ?? 0);
           $relHasDiscount = ($relCompPrice > $relBasePrice);
           $relDiscPct = $relHasDiscount ? round((($relCompPrice - $relBasePrice) / $relCompPrice) * 100) : 0;
+          $relBrandName = !empty($rel['brand']) ? $rel['brand'] : (!empty($rel['brand_name']) ? $rel['brand_name'] : '');
+          $relRevCount  = isset($rel['reviews_count']) ? (int) $rel['reviews_count'] : 0;
+          $relRating    = !empty($rel['rating_avg']) ? (int) round($rel['rating_avg']) : ($relRevCount > 0 ? 5 : 0);
+          $relStars     = ($relRevCount > 0)
+              ? (str_repeat('★', $relRating) . str_repeat('☆', max(0, 5 - $relRating)))
+              : '☆☆☆☆☆';
           ?>
         <div class="product-card">
           <div class="product-card-media">
@@ -1079,11 +1116,18 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
             </div>
           </div>
           <div class="product-card-info">
+            <?php if (!empty($relBrandName)): ?>
+              <div class="card-brand-tag"><?= htmlspecialchars($relBrandName) ?></div>
+            <?php endif; ?>
             <h3 class="product-title">
               <a href="<?= htmlspecialchars($relUrl) ?>" title="<?= htmlspecialchars($relTitle) ?>">
                 <?= htmlspecialchars($relTitle) ?>
               </a>
             </h3>
+            <div class="card-rating-row">
+              <span class="card-stars" style="<?= ($relRevCount === 0) ? 'color: #cbd5e1;' : '' ?>"><?= $relStars ?></span>
+              <span class="card-reviews-count">(<?= $relRevCount > 0 ? $relRevCount : 'no reviews' ?>)</span>
+            </div>
             <div class="product-price-row">
               <span class="current-price">$<?= number_format($relBasePrice, 2) ?></span>
               <?php if ($relHasDiscount): ?>

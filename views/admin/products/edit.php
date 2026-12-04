@@ -5,19 +5,28 @@ $page_script = 'edit-product.js';
 $product_id = isset($_GET['id']) ? (int) $_GET['id'] : 1;
 include dirname(__DIR__) . '/includes/header.php';
 
-// Dynamic Brands & Collections from Database
-$allBrands = \App\Models\Brand::all();
+// Reuse Brands & Collections passed by controller (no duplicate DB queries)
+$allBrands = (!empty($brands) && is_array($brands) && is_array(reset($brands))) ? $brands : \App\Models\Brand::allForSelect();
 $brands = !empty($allBrands) ? array_column($allBrands, 'name') : ['LOST MARY', 'GEEK BAR', 'RAZ', 'JUICE HEAD', 'VOOPOO'];
-$allCols = \App\Models\Collection::all();
+$allCols = (!empty($collections) && is_array($collections) && is_array(reset($collections))) ? $collections : \App\Models\Collection::allForSelect();
 $collections = !empty($allCols) ? array_column($allCols, 'name') : ['E-Liquids', 'Disposable', 'Kits', 'Mods', 'Tanks'];
 
 // Dynamic Product Data from Database
 $prodId = (int) ($product['id'] ?? $product_id ?? 1);
+$initialSpecsHtml = $product['specifications_content'] ?? '';
+if (empty(trim(strip_tags($initialSpecsHtml))) && !empty($specs)) {
+  $legacySpecRows = '';
+  foreach ($specs as $sp) {
+    $legacySpecRows .= '<tr><th>' . htmlspecialchars($sp['spec_key'] ?? '') . '</th><td>' . htmlspecialchars($sp['spec_value'] ?? '') . '</td></tr>';
+  }
+  $initialSpecsHtml = '<table><tbody>' . $legacySpecRows . '</tbody></table>';
+}
 $product_data = [
   'id' => $prodId,
   'title' => $product['title'] ?? $product['name'] ?? '',
   'short_desc' => $product['short_desc'] ?? '',
   'description' => $product['long_desc'] ?? $product['description'] ?? '',
+  'specifications_content' => $initialSpecsHtml,
   'related_posts_content' => $product['related_posts_content'] ?? '',
   'price' => (string) ($product['base_price'] ?? $product['price'] ?? '0.00'),
   'compare_price' => (string) ($product['compare_price'] ?? ''),
@@ -147,6 +156,9 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
 .rte-editor-content li { margin-bottom: 4px; }
 .rte-editor-content a { color: #f25c27 !important; text-decoration: underline; font-weight: 600; }
 .rte-editor-content mark, .rte-editor-content .rte-highlight { background-color: #fef08a !important; padding: 1px 3px; border-radius: 2px; color: #082142 !important; }
+.rte-editor-content table { width: 100%; border-collapse: collapse; margin: 10px 0; border: 1px solid #1e293b; background: #ffffff; }
+.rte-editor-content th, .rte-editor-content td { border: 1px solid #1e293b; padding: 12px 14px; text-align: left; vertical-align: middle; font-size: 13.5px; color: #1f2937 !important; background: #ffffff; }
+.rte-editor-content thead th, .rte-editor-content thead td { text-align: center; font-weight: 700; color: #111827 !important; }
 </style>
 
 <!-- Title & Action Bar -->
@@ -231,57 +243,137 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
             <textarea id="productShortDesc" name="short_desc" class="admin-form-textarea" rows="3" placeholder="Brief product summary displayed right next to images, price, and buy button on storefront..."><?php echo htmlspecialchars($product_data['short_desc']); ?></textarea>
           </div>
 
-          <!-- Top 4 Feature -->
+          <!-- Top 4 Feature (Editable Headings & Values) -->
           <?php
-          $hlPuffs = '';
-          $hlNic = '';
-          $hlBat = '';
-          $hlCap = '';
-          if (!empty($highlights)) {
-            foreach ($highlights as $hl) {
-              $icon = strtolower($hl['icon_type'] ?? $hl['spec_key'] ?? '');
-              if (strpos($icon, 'puff') !== false)
-                $hlPuffs = $hl['spec_value'];
-              elseif (strpos($icon, 'nic') !== false)
-                $hlNic = $hl['spec_value'];
-              elseif (strpos($icon, 'bat') !== false)
-                $hlBat = $hl['spec_value'];
-              elseif (strpos($icon, 'cap') !== false)
-                $hlCap = $hl['spec_value'];
+          $editableHighlights = [];
+          if (!empty($highlights) && is_array($highlights)) {
+            foreach (array_slice($highlights, 0, 4) as $hl) {
+              $rawKey = trim($hl['spec_key'] ?? $hl['label'] ?? '');
+              $kLow = strtolower($rawKey);
+              if (strpos($kLow, 'puff') !== false) $autoIcon = 'puffs';
+              elseif (strpos($kLow, 'nic') !== false || strpos($kLow, 'strength') !== false) $autoIcon = 'nicotine';
+              elseif (strpos($kLow, 'bat') !== false) $autoIcon = 'battery';
+              elseif (strpos($kLow, 'cap') !== false || strpos($kLow, 'liquid') !== false || strpos($kLow, 'bottle') !== false) $autoIcon = 'capacity';
+              elseif (strpos($kLow, 'watt') !== false || strpos($kLow, 'power') !== false) $autoIcon = 'wattage';
+              elseif (strpos($kLow, 'coil') !== false || strpos($kLow, 'mesh') !== false || strpos($kLow, 'ohm') !== false) $autoIcon = 'coil';
+              else $autoIcon = strtolower(trim($hl['icon_type'] ?? 'general')) ?: 'general';
+
+              $editableHighlights[] = [
+                'key' => $rawKey,
+                'key_placeholder' => 'Heading (e.g. Puffs)',
+                'value' => trim($hl['spec_value'] ?? $hl['value'] ?? ''),
+                'icon_type' => $autoIcon,
+                'placeholder' => 'Value'
+              ];
             }
+          } else {
+            $editableHighlights = [
+              ['key' => '', 'key_placeholder' => 'e.g. Puffs', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 35,000 Puffs'],
+              ['key' => '', 'key_placeholder' => 'e.g. Nicotine', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 50mg (5%)'],
+              ['key' => '', 'key_placeholder' => 'e.g. Battery', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 1000mAh Type-C'],
+              ['key' => '', 'key_placeholder' => 'e.g. Capacity', 'value' => '', 'icon_type' => 'general', 'placeholder' => 'e.g. 18mL'],
+            ];
           }
           ?>
           <div style="margin-top: 20px;">
-            <div style="margin-bottom: 12px;">
-              <h3 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Top 4 Feature</h3>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap;">
+              <div>
+                <h3 style="font-size: 14px; font-weight: 700; color: #1e293b; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">Top 4 Feature</h3>
+                <p class="form-help-text" style="margin: 2px 0 0;">Edit any heading or value freely (up to 4 highlights). Empty values are not shown on the storefront.</p>
+              </div>
+              <button type="button" id="btnAddHighlightRow" class="btn-admin btn-admin-secondary btn-admin-sm">+ Add Feature</button>
             </div>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Puff Count</label>
-                <input type="hidden" name="highlights[0][key]" value="Puffs">
-                <input type="hidden" name="highlights[0][icon_type]" value="puffs">
-                <input type="text" name="highlights[0][value]" class="admin-form-input" placeholder="e.g. 35,000 Puffs" value="<?= htmlspecialchars($hlPuffs) ?>">
+            <div id="highlightsGridContainer" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;">
+              <?php foreach ($editableHighlights as $hIdx => $hlItem): ?>
+              <div class="highlight-feature-card" style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px;">
+                  <span class="hl-card-badge" style="font-size: 11px; font-weight: 700; color: #082142; background: #e2e8f0; padding: 2px 7px; border-radius: 4px;">Feature #<?= $hIdx + 1 ?></span>
+                  <button type="button" class="btn-remove-highlight" title="Remove feature" style="border: none; background: none; color: #ef4444; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px;">&times;</button>
+                </div>
+                <input type="hidden" name="highlights[<?= $hIdx ?>][icon_type]" class="hl-icon-input" value="<?= htmlspecialchars($hlItem['icon_type']) ?>">
+                <div class="admin-form-group" style="margin-bottom: 8px;">
+                  <input type="text" name="highlights[<?= $hIdx ?>][key]" class="admin-form-input hl-key-input" style="height: 34px; font-size: 12.5px; font-weight: 600;" placeholder="<?= htmlspecialchars($hlItem['key_placeholder'] ?? 'Heading (e.g. Puffs)') ?>" value="<?= htmlspecialchars($hlItem['key']) ?>">
+                </div>
+                <div class="admin-form-group mb-0">
+                  <input type="text" name="highlights[<?= $hIdx ?>][value]" class="admin-form-input" style="height: 36px; font-size: 13px;" placeholder="<?= htmlspecialchars($hlItem['placeholder']) ?>" value="<?= htmlspecialchars($hlItem['value']) ?>">
+                </div>
               </div>
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Nicotine Strength</label>
-                <input type="hidden" name="highlights[1][key]" value="Nicotine">
-                <input type="hidden" name="highlights[1][icon_type]" value="nicotine">
-                <input type="text" name="highlights[1][value]" class="admin-form-input" placeholder="e.g. 50mg (5%)" value="<?= htmlspecialchars($hlNic) ?>">
-              </div>
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Battery Capacity</label>
-                <input type="hidden" name="highlights[2][key]" value="Battery">
-                <input type="hidden" name="highlights[2][icon_type]" value="battery">
-                <input type="text" name="highlights[2][value]" class="admin-form-input" placeholder="e.g. 1000mAh Type-C" value="<?= htmlspecialchars($hlBat) ?>">
-              </div>
-              <div class="admin-form-group mb-0">
-                <label class="admin-form-label">Liquid Capacity</label>
-                <input type="hidden" name="highlights[3][key]" value="Capacity">
-                <input type="hidden" name="highlights[3][icon_type]" value="capacity">
-                <input type="text" name="highlights[3][value]" class="admin-form-input" placeholder="e.g. 18mL" value="<?= htmlspecialchars($hlCap) ?>">
-              </div>
+              <?php endforeach; ?>
             </div>
           </div>
+          <script>
+          document.addEventListener('DOMContentLoaded', function() {
+            const hlContainer = document.getElementById('highlightsGridContainer');
+            const btnAddHl = document.getElementById('btnAddHighlightRow');
+            if (!hlContainer || !btnAddHl) return;
+            const MAX_HL = 4;
+            let hlNextIdx = hlContainer.querySelectorAll('.highlight-feature-card').length;
+
+            function detectHlIcon(label) {
+              const t = (label || '').toLowerCase();
+              if (t.includes('puff')) return 'puffs';
+              if (t.includes('nic') || t.includes('strength')) return 'nicotine';
+              if (t.includes('bat')) return 'battery';
+              if (t.includes('cap') || t.includes('liquid') || t.includes('bottle')) return 'capacity';
+              if (t.includes('watt') || t.includes('power')) return 'wattage';
+              if (t.includes('coil') || t.includes('mesh') || t.includes('ohm')) return 'coil';
+              return 'general';
+            }
+
+            function syncHlUi() {
+              const cards = hlContainer.querySelectorAll('.highlight-feature-card');
+              cards.forEach((c, idx) => {
+                const b = c.querySelector('.hl-card-badge');
+                if (b) b.textContent = 'Feature #' + (idx + 1);
+              });
+              btnAddHl.style.display = cards.length >= MAX_HL ? 'none' : 'inline-flex';
+            }
+
+            hlContainer.addEventListener('input', function(e) {
+              if (e.target.classList.contains('hl-key-input')) {
+                const card = e.target.closest('.highlight-feature-card');
+                const iconInput = card ? card.querySelector('.hl-icon-input') : null;
+                if (iconInput) iconInput.value = detectHlIcon(e.target.value);
+              }
+            });
+
+            hlContainer.addEventListener('click', function(e) {
+              const rm = e.target.closest('.btn-remove-highlight');
+              if (rm) {
+                const card = rm.closest('.highlight-feature-card');
+                if (card) {
+                  card.remove();
+                  syncHlUi();
+                }
+              }
+            });
+
+            btnAddHl.addEventListener('click', function() {
+              if (hlContainer.querySelectorAll('.highlight-feature-card').length >= MAX_HL) return;
+              const idx = hlNextIdx++;
+              const card = document.createElement('div');
+              card.className = 'highlight-feature-card';
+              card.style.cssText = 'background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px;';
+              card.innerHTML = `
+                <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 8px;">
+                  <span class="hl-card-badge" style="font-size: 11px; font-weight: 700; color: #082142; background: #e2e8f0; padding: 2px 7px; border-radius: 4px;">Feature</span>
+                  <button type="button" class="btn-remove-highlight" title="Remove feature" style="border: none; background: none; color: #ef4444; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 4px;">&times;</button>
+                </div>
+                <input type="hidden" name="highlights[${idx}][icon_type]" class="hl-icon-input" value="general">
+                <div class="admin-form-group" style="margin-bottom: 8px;">
+                  <input type="text" name="highlights[${idx}][key]" class="admin-form-input hl-key-input" style="height: 34px; font-size: 12.5px; font-weight: 600;" placeholder="Heading (e.g. Bottle Size)">
+                </div>
+                <div class="admin-form-group mb-0">
+                  <input type="text" name="highlights[${idx}][value]" class="admin-form-input" style="height: 36px; font-size: 13px;" placeholder="Value (e.g. 30mL)">
+                </div>
+              `;
+              hlContainer.appendChild(card);
+              syncHlUi();
+            });
+
+            syncHlUi();
+          });
+          </script>
 
         </div>
       </div>
@@ -548,29 +640,49 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
 
       <!-- 7. Specifications Card -->
       <div class="admin-card">
-        <div class="admin-card-header d-flex justify-between align-center">
+        <div class="admin-card-header">
           <div>
             <h2 class="admin-card-title">Specifications</h2>
-            <p class="form-help-text">Configure detailed specification rows for the More Information tab. If no specifications are added, the More Information tab will not appear on the website.</p>
+            <p class="form-help-text">Paste a specification table (from Excel, Google Docs, Word, or any site) or write custom specs for the More Information tab. If left empty, the More Information tab will not appear on the website.</p>
           </div>
-          <button type="button" class="btn-admin btn-admin-secondary btn-admin-sm" id="btnAddSpecRow">
-            <span>+ Add Specification</span>
-          </button>
         </div>
         <div class="admin-card-body">
-          <div id="specsContainer">
-            <?php if (!empty($specs)): ?>
-              <?php foreach ($specs as $sIdx => $sp): ?>
-                <div class="spec-input-row" style="display: flex; gap: 12px; margin-bottom: 10px; align-items: center;">
-                  <input type="text" name="specs[<?= $sIdx ?>][key]" class="admin-form-input" style="flex: 1;" placeholder="Spec name (e.g. Coil Technology)" value="<?= htmlspecialchars($sp['spec_key']) ?>" required>
-                  <input type="text" name="specs[<?= $sIdx ?>][value]" class="admin-form-input" style="flex: 1.5;" placeholder="Value (e.g. Dual Mesh 0.8 ohm)" value="<?= htmlspecialchars($sp['spec_value']) ?>" required>
-                  <button type="button" class="btn-remove-spec-row" title="Delete specification" style="background: none; border: none; color: #ef4444; font-size: 20px; cursor: pointer; padding: 2px 8px;">&times;</button>
-                </div>
-              <?php endforeach; ?>
-            <?php endif; ?>
-          </div>
-          <div id="emptySpecsNotice" style="<?= !empty($specs) ? 'display: none;' : '' ?> padding: 16px; text-align: center; border: 1px dashed var(--border-color); border-radius: 8px; background: #fafbfc; color: #64748b; font-size: 13px;">
-            No custom detailed specs added yet. If left empty, the More Information tab will be hidden on the storefront. Click "+ Add Specification" above to add custom specs.
+          <div class="admin-form-group mb-0">
+            <div class="rich-text-editor">
+              <div class="rte-toolbar">
+                <select class="rte-format-select" title="Heading Size / Paragraph">
+                  <option value="p">Paragraph</option>
+                  <option value="h1">Heading 1 (H1)</option>
+                  <option value="h2">Heading 2 (H2)</option>
+                  <option value="h3">Heading 3 (H3)</option>
+                  <option value="h4">Heading 4 (H4)</option>
+                  <option value="h5">Heading 5 (H5)</option>
+                  <option value="h6">Heading 6 (H6)</option>
+                </select>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="bold" title="Bold"><strong>B</strong></button>
+                <button type="button" data-command="italic" title="Italic"><em>I</em></button>
+                <button type="button" data-command="underline" title="Underline"><u>U</u></button>
+                <button type="button" data-command="highlight" title="Highlight Text" class="rte-btn-highlight"><span class="highlight-swatch"></span> Highlight</button>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="insertUnorderedList" title="Bullet List">• Bullets</button>
+                <button type="button" data-command="insertOrderedList" title="Numbered List">1. Numbers</button>
+                <button type="button" data-command="insertTable" title="Insert 2-Column Spec Table">⊞ Table</button>
+
+                <div class="rte-divider"></div>
+
+                <button type="button" data-command="createLink" title="Insert Link">🔗 Link</button>
+                <button type="button" data-command="unlink" title="Remove Link">Unlink</button>
+                <button type="button" data-command="removeFormat" title="Clear Formatting">Tx Clear</button>
+              </div>
+              <div class="rte-editor-content" contenteditable="true" data-placeholder="Copy &amp; paste your specification table here, or click ⊞ Table to insert a table..."><?php echo $product_data['specifications_content']; ?></div>
+              <textarea name="specifications_content" class="d-none"><?php echo htmlspecialchars($product_data['specifications_content']); ?></textarea>
+            </div>
+            <p class="form-help-text mt-xs">Tip: Simply copy-paste any table here — it will automatically render as a clean styled table in the storefront More Information tab.</p>
           </div>
         </div>
       </div>
@@ -788,7 +900,7 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
                 ?>
                 <label class="fbt-product-row <?= $isChecked ? 'is-checked-row' : '' ?>" data-search="<?= htmlspecialchars(strtolower($pItem['title'] . ' ' . $pItem['sku'])) ?>" style="display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 6px; cursor: pointer; transition: background 0.15s ease; border-bottom: 1px solid #f1f5f9; <?= $isChecked ? 'background: #fdfbf7;' : '' ?>">
                   <input type="checkbox" name="frequently_bought_together[]" value="<?= $pItem['id'] ?>" class="fbt-checkbox" <?= $isChecked ? 'checked' : '' ?> style="width: 17px; height: 17px; accent-color: var(--color-accent-orange); cursor: pointer; flex-shrink: 0;">
-                  <img src="<?= asset($pItem['img'] ?? 'assets/images/no-image.svg') ?>" alt="<?= htmlspecialchars($pItem['title']) ?>" style="width: 38px; height: 38px; object-fit: contain; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0; flex-shrink: 0;" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';">
+                  <img src="<?= asset($pItem['img'] ?? 'assets/images/no-image.svg') ?>" alt="<?= htmlspecialchars($pItem['title']) ?>" loading="lazy" decoding="async" style="width: 38px; height: 38px; object-fit: contain; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0; flex-shrink: 0;" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';">
                   <div style="flex: 1; min-width: 0;">
                     <div style="font-weight: 600; font-size: 13px; color: var(--color-primary-navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;"><?= htmlspecialchars($pItem['title']) ?></div>
                     <div style="font-size: 12px; color: #64748b; margin-top: 2px;">

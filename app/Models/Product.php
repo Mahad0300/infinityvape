@@ -32,6 +32,32 @@ class Product extends Model
     }
 
     /**
+     * Ensure products.specifications_content column exists (safe, runs at most once per request)
+     */
+    private static function ensureSpecificationsContentColumn($db): bool
+    {
+        static $hasColumn = null;
+        if ($hasColumn !== null) return $hasColumn;
+        if (!$db) return false;
+
+        try {
+            $check = $db->query("SHOW COLUMNS FROM products LIKE 'specifications_content'");
+            if ($check && $check->fetch()) {
+                $hasColumn = true;
+                return true;
+            }
+            $db->exec("ALTER TABLE products ADD COLUMN specifications_content LONGTEXT NULL AFTER long_desc");
+            $recheck = $db->query("SHOW COLUMNS FROM products LIKE 'specifications_content'");
+            $hasColumn = (bool)($recheck && $recheck->fetch());
+            return $hasColumn;
+        } catch (\Exception $e) {
+            error_log("Product::ensureSpecificationsContentColumn error: " . $e->getMessage());
+            $hasColumn = false;
+            return false;
+        }
+    }
+
+    /**
      * Safely clear and drop legacy dummy badge columns from database (guarded to run at most once)
      */
     public static function cleanUnwantedBadges()
@@ -53,6 +79,7 @@ class Product extends Model
 
     /**
      * Get all products with dynamic Brand & Collection taxonomy
+     * Uses single aggregated variant join instead of correlated subqueries.
      */
     public static function all()
     {
@@ -64,12 +91,17 @@ class Product extends Model
                                COALESCE(c.name, 'Disposable') AS category,
                                c.id AS collection_id,
                                COALESCE(NULLIF(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp'), 'assets/images/no-image.svg') AS img,
-                               (SELECT COUNT(*) FROM product_variants pv WHERE pv.product_id = p.id) AS variants_count,
-                               COALESCE((SELECT SUM(pv.stock_quantity) FROM product_variants pv WHERE pv.product_id = p.id), p.stock_quantity, 0) AS calculated_stock
+                               COALESCE(pv.variants_count, 0) AS variants_count,
+                               COALESCE(pv.calculated_stock, p.stock_quantity, 0) AS calculated_stock
                         FROM products p 
                         LEFT JOIN brands b ON p.brand_id = b.id
                         LEFT JOIN product_collections pc ON p.id = pc.product_id
                         LEFT JOIN collections c ON pc.collection_id = c.id
+                        LEFT JOIN (
+                            SELECT product_id, COUNT(*) AS variants_count, SUM(stock_quantity) AS calculated_stock
+                            FROM product_variants
+                            GROUP BY product_id
+                        ) pv ON pv.product_id = p.id
                         GROUP BY p.id
                         ORDER BY p.id DESC";
                 $stmt = $db->query($sql);
@@ -89,6 +121,90 @@ class Product extends Model
             }
         }
         return [];
+    }
+
+    /**
+     * Lightweight product list for Admin Products table (skips large HTML text columns)
+     */
+    public static function allForAdminList(): array
+    {
+        $db = self::getDB();
+        if (!$db) return [];
+
+        try {
+            $sql = "SELECT p.id, p.title, p.name, p.sku, p.slug, p.brand_id,
+                           p.base_price, p.compare_price, p.stock_quantity, p.stock_status,
+                           p.featured_image, p.status,
+                           b.name AS brand,
+                           COALESCE(c.name, 'Disposable') AS category,
+                           c.id AS collection_id,
+                           COALESCE(NULLIF(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp'), 'assets/images/no-image.svg') AS img,
+                           COALESCE(pv.variants_count, 0) AS variants_count,
+                           COALESCE(pv.calculated_stock, p.stock_quantity, 0) AS calculated_stock
+                    FROM products p
+                    LEFT JOIN brands b ON p.brand_id = b.id
+                    LEFT JOIN product_collections pc ON p.id = pc.product_id
+                    LEFT JOIN collections c ON pc.collection_id = c.id
+                    LEFT JOIN (
+                        SELECT product_id, COUNT(*) AS variants_count, SUM(stock_quantity) AS calculated_stock
+                        FROM product_variants
+                        GROUP BY product_id
+                    ) pv ON pv.product_id = p.id
+                    GROUP BY p.id
+                    ORDER BY p.id DESC";
+            $stmt = $db->query($sql);
+            $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($results as &$r) {
+                if ((int)($r['variants_count'] ?? 0) > 0) {
+                    $r['stock_quantity'] = (int)$r['calculated_stock'];
+                    $r['stock_status'] = ($r['stock_quantity'] <= 0) ? 'Out of Stock' : (($r['stock_quantity'] < 15) ? 'Low Stock' : 'In Stock');
+                }
+            }
+            unset($r);
+            return $results;
+        } catch (\Exception $e) {
+            error_log("Product::allForAdminList() error: " . $e->getMessage());
+            return self::all();
+        }
+    }
+
+    /**
+     * Lightweight product list for Admin FBT picker (minimal columns, no category/brand joins)
+     */
+    public static function allForPicker(?int $excludeId = null): array
+    {
+        $db = self::getDB();
+        if (!$db) return [];
+
+        try {
+            $where = $excludeId ? "WHERE p.id != ?" : "";
+            $sql = "SELECT p.id, p.title, p.sku, p.base_price, p.stock_quantity, p.stock_status,
+                           COALESCE(NULLIF(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp'), 'assets/images/no-image.svg') AS img,
+                           COALESCE(pv.variants_count, 0) AS variants_count,
+                           COALESCE(pv.calculated_stock, p.stock_quantity, 0) AS calculated_stock
+                    FROM products p
+                    LEFT JOIN (
+                        SELECT product_id, COUNT(*) AS variants_count, SUM(stock_quantity) AS calculated_stock
+                        FROM product_variants
+                        GROUP BY product_id
+                    ) pv ON pv.product_id = p.id
+                    {$where}
+                    ORDER BY p.id DESC";
+            $stmt = $db->prepare($sql);
+            $stmt->execute($excludeId ? [$excludeId] : []);
+            $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($results as &$r) {
+                if ((int)($r['variants_count'] ?? 0) > 0) {
+                    $r['stock_quantity'] = (int)$r['calculated_stock'];
+                    $r['stock_status'] = ($r['stock_quantity'] <= 0) ? 'Out of Stock' : (($r['stock_quantity'] < 15) ? 'Low Stock' : 'In Stock');
+                }
+            }
+            unset($r);
+            return $results;
+        } catch (\Exception $e) {
+            error_log("Product::allForPicker() error: " . $e->getMessage());
+            return [];
+        }
     }
 
     /**
@@ -224,6 +340,45 @@ class Product extends Model
     }
 
     /**
+     * Get all active collections (and their resolved top-level parent category) assigned to a product
+     */
+    public static function getProductBreadcrumbCategories(int $productId): array
+    {
+        if ($productId <= 0) return [];
+        $db = self::getDB();
+        if (!$db) return [];
+
+        try {
+            $sql = "SELECT c.id AS collection_id,
+                           c.name AS collection_name,
+                           c.slug AS collection_slug,
+                           c.parent_id AS collection_parent_id,
+                           CASE
+                               WHEN c.parent_id IS NOT NULL AND c.parent_id > 0 AND p_col.id IS NOT NULL THEN p_col.id
+                               ELSE c.id
+                           END AS parent_id,
+                           CASE
+                               WHEN c.parent_id IS NOT NULL AND c.parent_id > 0 AND p_col.id IS NOT NULL THEN p_col.name
+                               ELSE c.name
+                           END AS parent_name,
+                           CASE
+                               WHEN c.parent_id IS NOT NULL AND c.parent_id > 0 AND p_col.id IS NOT NULL THEN p_col.slug
+                               ELSE c.slug
+                           END AS parent_slug
+                    FROM product_collections pc
+                    JOIN collections c ON pc.collection_id = c.id
+                    LEFT JOIN collections p_col ON c.parent_id = p_col.id
+                    WHERE pc.product_id = ? AND c.is_active = 1";
+            $stmt = $db->prepare($sql);
+            $stmt->execute([$productId]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            error_log("Product::getProductBreadcrumbCategories() error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
      * Get New Arrivals for storefront (Sirf New Arrivals collection select karne par)
      */
     public static function newArrivals($limit = 10)
@@ -258,6 +413,8 @@ class Product extends Model
                 }
 
                 $sql = "SELECT p.*, 
+                               COALESCE((SELECT COUNT(*) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0) AS reviews_count,
+                               COALESCE((SELECT ROUND(AVG(rating), 2) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0.00) AS rating_avg,
                                b.name AS brand,
                                COALESCE(c.name, 'Disposable') AS category,
                                c.id AS collection_id,
@@ -566,7 +723,131 @@ class Product extends Model
     }
 
     /**
-     * Create a new product in the database
+     * Resolve a unique product slug in a single query instead of a per-attempt loop
+     */
+    private static function resolveUniqueSlug(PDO $db, string $baseSlug, ?int $excludeId = null): string
+    {
+        $escapedLike = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $baseSlug) . '-%';
+        if ($excludeId !== null) {
+            $stmt = $db->prepare("SELECT slug FROM products WHERE (slug = ? OR slug LIKE ? ESCAPE '\\\\') AND id != ?");
+            $stmt->execute([$baseSlug, $escapedLike, $excludeId]);
+        } else {
+            $stmt = $db->prepare("SELECT slug FROM products WHERE slug = ? OR slug LIKE ? ESCAPE '\\\\'");
+            $stmt->execute([$baseSlug, $escapedLike]);
+        }
+        $existingSlugs = array_flip($stmt->fetchAll(PDO::FETCH_COLUMN));
+        if (!isset($existingSlugs[$baseSlug])) {
+            return $baseSlug;
+        }
+        $counter = 1;
+        while (isset($existingSlugs[$baseSlug . '-' . $counter])) {
+            $counter++;
+        }
+        return $baseSlug . '-' . $counter;
+    }
+
+    /**
+     * Batch-insert product variants with a single SKU collision lookup (eliminates N+1 queries)
+     */
+    private static function batchInsertVariants(PDO $db, int $productId, string $productSku, float $basePrice, array $variants): int
+    {
+        $prepared = [];
+        $seenSkus = [];
+        $candidateSkus = [];
+        $totalVariantStock = 0;
+
+        foreach ($variants as $idx => $v) {
+            $vName = is_array($v) ? trim((string)($v['name'] ?? $v['variant_name'] ?? '')) : trim((string)$v);
+            if ($vName === '') continue;
+
+            $rawSku = trim(is_array($v) ? (string)($v['sku'] ?? '') : '');
+            $candidateSku = $rawSku !== '' ? $rawSku : ($productSku . '-V' . ($idx + 1));
+
+            $vSku = $candidateSku;
+            $dupCount = 1;
+            while (isset($seenSkus[strtoupper($vSku)])) {
+                $vSku = $candidateSku . '-' . ($dupCount++);
+            }
+            $seenSkus[strtoupper($vSku)] = true;
+            $candidateSkus[] = $vSku;
+
+            $vPrice = is_array($v) ? (float)($v['price'] ?? $basePrice) : $basePrice;
+            $vStock = is_array($v) ? (int)($v['stock'] ?? $v['stock_quantity'] ?? 0) : 0;
+            $totalVariantStock += $vStock;
+            $vImg = is_array($v) ? (!empty($v['image_url']) ? $v['image_url'] : null) : null;
+
+            $prepared[] = [
+                'idx'        => $idx,
+                'sku'        => $vSku,
+                'name'       => $vName,
+                'price'      => $vPrice,
+                'stock'      => $vStock,
+                'image'      => $vImg,
+                'is_default' => empty($prepared) ? 1 : 0,
+            ];
+        }
+
+        if (empty($prepared)) {
+            return 0;
+        }
+
+        // Single query to check all SKU collisions against other products
+        $dbCollisionMap = [];
+        foreach (array_chunk($candidateSkus, 200) as $skuChunk) {
+            $ph = implode(',', array_fill(0, count($skuChunk), '?'));
+            $chk = $db->prepare("SELECT UPPER(sku) FROM product_variants WHERE sku IN ({$ph}) AND product_id != ?");
+            $chk->execute(array_merge($skuChunk, [$productId]));
+            foreach ($chk->fetchAll(PDO::FETCH_COLUMN) as $takenSku) {
+                $dbCollisionMap[$takenSku] = true;
+            }
+        }
+
+        // Resolve any cross-product SKU collisions in memory
+        foreach ($prepared as &$item) {
+            $upper = strtoupper($item['sku']);
+            if (isset($dbCollisionMap[$upper])) {
+                $item['sku'] = $item['sku'] . '-' . $productId . '-' . ($item['idx'] + 1);
+            }
+        }
+        unset($item);
+
+        // Multi-row batch INSERT (chunks of 100 rows)
+        foreach (array_chunk($prepared, 100) as $chunk) {
+            $placeholders = [];
+            $values = [];
+            foreach ($chunk as $item) {
+                $placeholders[] = '(?, ?, ?, ?, ?, ?, ?)';
+                $values[] = $productId;
+                $values[] = $item['sku'];
+                $values[] = $item['name'];
+                $values[] = $item['price'];
+                $values[] = $item['stock'];
+                $values[] = $item['is_default'];
+                $values[] = $item['image'];
+            }
+
+            try {
+                $sql = "INSERT INTO product_variants (product_id, sku, variant_name, price, stock_quantity, is_default, image_url) VALUES " . implode(', ', $placeholders);
+                $db->prepare($sql)->execute($values);
+            } catch (\Exception $batchEx) {
+                error_log("Batch variant insert fallback for product {$productId}: " . $batchEx->getMessage());
+                $vStmt = $db->prepare("INSERT INTO product_variants (product_id, sku, variant_name, price, stock_quantity, is_default, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)");
+                foreach ($chunk as $item) {
+                    try {
+                        $vStmt->execute([$productId, $item['sku'], $item['name'], $item['price'], $item['stock'], $item['is_default'], $item['image']]);
+                    } catch (\Exception $vex) {
+                        $fallbackSku = $productSku . '-V' . ($item['idx'] + 1) . '-' . bin2hex(random_bytes(2));
+                        $vStmt->execute([$productId, $fallbackSku, $item['name'], $item['price'], $item['stock'], $item['is_default'], $item['image']]);
+                    }
+                }
+            }
+        }
+
+        return $totalVariantStock;
+    }
+
+    /**
+     * Create a new product in the database (single atomic transaction + batch inserts)
      */
     public static function create(array $data)
     {
@@ -595,32 +876,40 @@ class Product extends Model
             $sku = $prefix . '-' . rand(1000, 9999) . '-' . strtoupper(bin2hex(random_bytes(2)));
         }
 
-        // Generate or clean Slug
+        // Generate or clean Slug (1 query uniqueness check)
         $slug = trim($data['slug'] ?? '');
         if (empty($slug)) {
             $slug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $title));
             $slug = trim($slug, '-');
         }
-
-        // Unique slug check
-        $baseSlug = $slug;
-        $counter = 1;
-        while (true) {
-            $checkStmt = $db->prepare("SELECT id FROM products WHERE slug = ? LIMIT 1");
-            $checkStmt->execute([$slug]);
-            if (!$checkStmt->fetch()) break;
-            $slug = $baseSlug . '-' . $counter;
-            $counter++;
-        }
+        $slug = self::resolveUniqueSlug($db, $slug);
 
         $customUrl = $slug;
         $shortDesc = trim($data['short_desc'] ?? $data['summary'] ?? '');
         $longDesc = trim($data['long_desc'] ?? $data['description'] ?? '');
+        $rawSpecHtml = trim($data['specifications_content'] ?? '');
+        $specificationsContent = ($rawSpecHtml !== '' && (trim(strip_tags($rawSpecHtml)) !== '' || stripos($rawSpecHtml, '<img') !== false)) ? $rawSpecHtml : null;
         $relatedPostsContent = !empty($data['related_posts_content']) ? trim($data['related_posts_content']) : null;
         $basePrice = (float)str_replace(['$', ','], '', $data['price'] ?? $data['base_price'] ?? 0);
         $comparePrice = !empty($data['compare_price']) ? (float)str_replace(['$', ','], '', $data['compare_price']) : null;
         $stockQuantity = isset($data['stock_quantity']) ? (int)$data['stock_quantity'] : (isset($data['stock']) ? (int)$data['stock'] : 0);
-        
+
+        // Pre-compute stock from variants before INSERT so we skip a redundant UPDATE products
+        $hasValidVariants = false;
+        if (!empty($data['variants']) && is_array($data['variants'])) {
+            $preVariantStock = 0;
+            foreach ($data['variants'] as $v) {
+                $vName = is_array($v) ? trim((string)($v['name'] ?? $v['variant_name'] ?? '')) : trim((string)$v);
+                if ($vName !== '') {
+                    $hasValidVariants = true;
+                    $preVariantStock += is_array($v) ? (int)($v['stock'] ?? $v['stock_quantity'] ?? 0) : 0;
+                }
+            }
+            if ($hasValidVariants) {
+                $stockQuantity = $preVariantStock;
+            }
+        }
+
         $stockStatus = 'In Stock';
         if ($stockQuantity <= 0) {
             $stockStatus = 'Out of Stock';
@@ -630,7 +919,7 @@ class Product extends Model
 
         $rawFeat = trim($data['featured_image'] ?? $data['image'] ?? $data['img'] ?? '');
         $featuredImage = (!empty($rawFeat) && $rawFeat !== 'assets/images/vape-image.webp' && $rawFeat !== 'assets/images/no-image.svg') ? $rawFeat : null;
-        $status = in_array($data['status'] ?? '', ['published', 'draft', 'archived']) ? $data['status'] : ($data['status'] === 'active' ? 'published' : 'published');
+        $status = in_array($data['status'] ?? '', ['published', 'draft', 'archived']) ? $data['status'] : (($data['status'] ?? '') === 'active' ? 'published' : 'published');
         $tags = is_array($data['tags'] ?? null) ? implode(', ', $data['tags']) : trim($data['tags'] ?? '');
         $optionNames = array_key_exists('option_names', $data) ? (is_array($data['option_names']) ? json_encode($data['option_names']) : $data['option_names']) : '["Flavor"]';
         $seoTitle = !empty(trim($data['seo_title'] ?? '')) ? trim($data['seo_title']) : null;
@@ -655,193 +944,201 @@ class Product extends Model
             }
         }
 
+        // Resolve Collection IDs BEFORE starting transaction
+        $colIds = [];
+        $colNamesToLookup = [];
+        if (!empty($data['collection_ids']) && is_array($data['collection_ids'])) {
+            foreach ($data['collection_ids'] as $cid) {
+                $cInt = (int)$cid;
+                if ($cInt > 0 && !isset($colIds[$cInt])) $colIds[$cInt] = $cInt;
+            }
+        }
+        if (!empty($data['collections']) && is_array($data['collections'])) {
+            foreach ($data['collections'] as $cItem) {
+                if (is_numeric($cItem)) {
+                    $cInt = (int)$cItem;
+                    if ($cInt > 0) $colIds[$cInt] = $cInt;
+                } else {
+                    $cName = strtolower(trim((string)$cItem));
+                    if ($cName !== '') $colNamesToLookup[$cName] = $cName;
+                }
+            }
+        }
+        if (empty($colIds) && empty($colNamesToLookup)) {
+            $colId = !empty($data['collection_id']) ? (int)$data['collection_id'] : null;
+            if ($colId) {
+                $colIds[$colId] = $colId;
+            } elseif (!empty($data['collection'])) {
+                $cName = strtolower(trim((string)$data['collection']));
+                if ($cName !== '') $colNamesToLookup[$cName] = $cName;
+            }
+        }
+        if (!empty($colNamesToLookup)) {
+            $names = array_values($colNamesToLookup);
+            $ph = implode(',', array_fill(0, count($names), '?'));
+            $cStmt = $db->prepare("SELECT id FROM collections WHERE LOWER(name) IN ({$ph}) OR LOWER(slug) IN ({$ph})");
+            $cStmt->execute(array_merge($names, $names));
+            foreach ($cStmt->fetchAll(PDO::FETCH_COLUMN) as $foundCid) {
+                $cInt = (int)$foundCid;
+                if ($cInt > 0) $colIds[$cInt] = $cInt;
+            }
+        }
+        $colIds = array_values($colIds);
+
+        // Deduplicate images in O(1) map
+        $finalCreateImagesMap = [];
+        foreach (['images', 'existing_images'] as $imgKey) {
+            if (!empty($data[$imgKey]) && is_array($data[$imgKey])) {
+                foreach ($data[$imgKey] as $img) {
+                    $img = trim((string)$img);
+                    if ($img !== '' && !isset($finalCreateImagesMap[$img])) {
+                        $finalCreateImagesMap[$img] = $img;
+                    }
+                }
+            }
+        }
+        if (!empty($data['variants']) && is_array($data['variants'])) {
+            foreach ($data['variants'] as $v) {
+                $vImg = is_array($v) ? trim((string)($v['image_url'] ?? '')) : '';
+                if ($vImg !== '' && !isset($finalCreateImagesMap[$vImg])) {
+                    $finalCreateImagesMap[$vImg] = $vImg;
+                }
+            }
+        }
+        $finalCreateImages = array_values($finalCreateImagesMap);
+
+        $startedTx = false;
         try {
-            $sql = "INSERT INTO products 
-                    (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-            
-            $stmt = $db->prepare($sql);
-            $stmt->execute([
-                $brandId,
-                $name,
-                $title,
-                $sku,
-                $slug,
-                $customUrl,
-                $shortDesc,
-                $longDesc,
-                $relatedPostsContent,
-                $basePrice,
-                $comparePrice,
-                $stockQuantity,
-                $stockStatus,
-                $featuredImage,
-                $status,
-                $tags,
-                $optionNames,
-                $seoTitle,
-                $seoDescription,
-                $bundleBannerActive,
-                $bundleBannerImg,
-                $bundleBannerLink,
-                $frequentlyBoughtTogether
-            ]);
+            if (!$db->inTransaction()) {
+                $db->beginTransaction();
+                $startedTx = true;
+            }
+
+            $insertWithSpec = function () use (
+                $db, $brandId, $name, $title, $sku, $slug, $customUrl,
+                $shortDesc, $longDesc, $specificationsContent, $relatedPostsContent,
+                $basePrice, $comparePrice, $stockQuantity, $stockStatus, $featuredImage,
+                $status, $tags, $optionNames, $seoTitle, $seoDescription,
+                $bundleBannerActive, $bundleBannerImg, $bundleBannerLink, $frequentlyBoughtTogether
+            ) {
+                $sql = "INSERT INTO products 
+                        (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, specifications_content, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together, reviews_count, rating_avg)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0.00)";
+                $stmt = $db->prepare($sql);
+                $stmt->execute([
+                    $brandId, $name, $title, $sku, $slug, $customUrl,
+                    $shortDesc, $longDesc, $specificationsContent, $relatedPostsContent,
+                    $basePrice, $comparePrice, $stockQuantity, $stockStatus, $featuredImage,
+                    $status, $tags, $optionNames, $seoTitle, $seoDescription,
+                    $bundleBannerActive, $bundleBannerImg, $bundleBannerLink, $frequentlyBoughtTogether
+                ]);
+            };
+
+            try {
+                $insertWithSpec();
+            } catch (\PDOException $colEx) {
+                if (stripos($colEx->getMessage(), 'specifications_content') !== false) {
+                    if ($startedTx && $db->inTransaction()) {
+                        $db->rollBack();
+                        $startedTx = false;
+                    }
+                    $hasSpecCol = self::ensureSpecificationsContentColumn($db);
+                    if (!$db->inTransaction()) {
+                        $db->beginTransaction();
+                        $startedTx = true;
+                    }
+                    if ($hasSpecCol) {
+                        $insertWithSpec();
+                    } else {
+                        $sql = "INSERT INTO products 
+                                (brand_id, name, title, sku, slug, custom_url, short_desc, long_desc, related_posts_content, base_price, compare_price, stock_quantity, stock_status, featured_image, status, tags, option_names, seo_title, seo_description, bundle_banner_active, bundle_banner_img, bundle_banner_link, frequently_bought_together, reviews_count, rating_avg)
+                                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 0.00)";
+                        $db->prepare($sql)->execute([
+                            $brandId, $name, $title, $sku, $slug, $customUrl,
+                            $shortDesc, $longDesc, $relatedPostsContent,
+                            $basePrice, $comparePrice, $stockQuantity, $stockStatus, $featuredImage,
+                            $status, $tags, $optionNames, $seoTitle, $seoDescription,
+                            $bundleBannerActive, $bundleBannerImg, $bundleBannerLink, $frequentlyBoughtTogether
+                        ]);
+                    }
+                } else {
+                    throw $colEx;
+                }
+            }
 
             $productId = (int)$db->lastInsertId();
 
-            // Link Collections (Supports multiple collection IDs / names with single fallback)
-            $colIds = [];
-            if (!empty($data['collection_ids']) && is_array($data['collection_ids'])) {
-                foreach ($data['collection_ids'] as $cid) {
-                    $cInt = (int)$cid;
-                    if ($cInt > 0 && !in_array($cInt, $colIds)) $colIds[] = $cInt;
-                }
-            }
-            if (!empty($data['collections']) && is_array($data['collections'])) {
-                foreach ($data['collections'] as $cItem) {
-                    if (is_numeric($cItem)) {
-                        $cInt = (int)$cItem;
-                        if ($cInt > 0 && !in_array($cInt, $colIds)) $colIds[] = $cInt;
-                    } else {
-                        $cName = trim((string)$cItem);
-                        if (!empty($cName)) {
-                            $cStmt = $db->prepare("SELECT id FROM collections WHERE LOWER(name) = ? OR LOWER(slug) = ? LIMIT 1");
-                            $cStmt->execute([strtolower($cName), strtolower($cName)]);
-                            $cRow = $cStmt->fetch(PDO::FETCH_ASSOC);
-                            if ($cRow && !in_array((int)$cRow['id'], $colIds)) {
-                                $colIds[] = (int)$cRow['id'];
-                            }
-                        }
-                    }
-                }
-            }
-            if (empty($colIds)) {
-                $colId = !empty($data['collection_id']) ? (int)$data['collection_id'] : null;
-                if (!$colId && !empty($data['collection'])) {
-                    $colName = trim((string)$data['collection']);
-                    $cStmt = $db->prepare("SELECT id FROM collections WHERE LOWER(name) = ? OR LOWER(slug) = ? LIMIT 1");
-                    $cStmt->execute([strtolower($colName), strtolower($colName)]);
-                    $cRow = $cStmt->fetch(PDO::FETCH_ASSOC);
-                    if ($cRow) $colId = (int)$cRow['id'];
-                }
-                if ($colId) $colIds[] = $colId;
-            }
-
+            // Batch link collections (1 query)
             if (!empty($colIds)) {
-                $pcStmt = $db->prepare("INSERT IGNORE INTO product_collections (product_id, collection_id) VALUES (?, ?)");
+                $cPh = implode(', ', array_fill(0, count($colIds), '(?, ?)'));
+                $cVals = [];
                 foreach ($colIds as $cid) {
-                    $pcStmt->execute([$productId, $cid]);
+                    $cVals[] = $productId;
+                    $cVals[] = $cid;
                 }
+                $db->prepare("INSERT IGNORE INTO product_collections (product_id, collection_id) VALUES {$cPh}")->execute($cVals);
             }
 
-            // Save Images to product_images table if provided
-            $finalCreateImages = [];
-            if (!empty($data['images']) && is_array($data['images'])) {
-                foreach ($data['images'] as $img) {
-                    $img = trim($img);
-                    if (!empty($img) && !in_array($img, $finalCreateImages)) {
-                        $finalCreateImages[] = $img;
-                    }
-                }
-            }
-            if (!empty($data['existing_images']) && is_array($data['existing_images'])) {
-                foreach ($data['existing_images'] as $img) {
-                    $img = trim($img);
-                    if (!empty($img) && !in_array($img, $finalCreateImages)) {
-                        $finalCreateImages[] = $img;
-                    }
-                }
-            }
-            if (!empty($data['variants']) && is_array($data['variants'])) {
-                foreach ($data['variants'] as $v) {
-                    $vImg = is_array($v) ? trim($v['image_url'] ?? '') : '';
-                    if (!empty($vImg) && !in_array($vImg, $finalCreateImages)) {
-                        $finalCreateImages[] = $vImg;
-                    }
-                }
-            }
-
+            // Batch insert images (1 query per 100 images)
             if (!empty($finalCreateImages)) {
-                $imgStmt = $db->prepare("INSERT INTO product_images (product_id, image_url, alt_text, sort_order) VALUES (?, ?, ?, ?)");
-                foreach ($finalCreateImages as $order => $imgUrl) {
-                    $altText = image_alt_from_path($imgUrl, $title);
-                    $imgStmt->execute([$productId, $imgUrl, $altText, $order + 1]);
+                $order = 1;
+                foreach (array_chunk($finalCreateImages, 100) as $imgChunk) {
+                    $iPh = [];
+                    $iVals = [];
+                    foreach ($imgChunk as $imgUrl) {
+                        $iPh[] = '(?, ?, ?, ?)';
+                        $iVals[] = $productId;
+                        $iVals[] = $imgUrl;
+                        $iVals[] = image_alt_from_path($imgUrl, $title);
+                        $iVals[] = $order++;
+                    }
+                    $db->prepare("INSERT INTO product_images (product_id, image_url, alt_text, sort_order) VALUES " . implode(', ', $iPh))->execute($iVals);
                 }
             }
 
-            // Save Variants if provided
-            if (!empty($data['variants']) && is_array($data['variants'])) {
-                $vStmt = $db->prepare("INSERT INTO product_variants (product_id, sku, variant_name, price, stock_quantity, is_default, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                $seenSkus = [];
-                $totalVariantStock = 0;
-                foreach ($data['variants'] as $idx => $v) {
-                    $vName = is_array($v) ? ($v['name'] ?? $v['variant_name'] ?? '') : (string)$v;
-                    if (empty($vName)) continue;
-                    $rawSku = trim(is_array($v) ? ($v['sku'] ?? '') : '');
-                    $candidateSku = !empty($rawSku) ? $rawSku : ($sku . '-V' . ($idx + 1));
-
-                    // Ensure SKU is unique within this product's variants batch
-                    $vSku = $candidateSku;
-                    $dupCount = 1;
-                    while (in_array(strtoupper($vSku), $seenSkus)) {
-                        $vSku = $candidateSku . '-' . ($dupCount++);
-                    }
-
-                    // Check if this SKU collides with another product in product_variants
-                    $chk = $db->prepare("SELECT id FROM product_variants WHERE sku = ? AND product_id != ? LIMIT 1");
-                    $chk->execute([$vSku, $productId]);
-                    if ($chk->fetch()) {
-                        $vSku = $vSku . '-' . $productId . '-' . ($idx + 1);
-                    }
-
-                    $seenSkus[] = strtoupper($vSku);
-
-                    $vPrice = is_array($v) ? (float)($v['price'] ?? $basePrice) : $basePrice;
-                    $vStock = is_array($v) ? (int)($v['stock'] ?? $v['stock_quantity'] ?? 0) : 0;
-                    $totalVariantStock += $vStock;
-                    $vImg = is_array($v) ? (!empty($v['image_url']) ? $v['image_url'] : null) : null;
-                    $isDefault = ($idx === 0) ? 1 : 0;
-
-                    try {
-                        $vStmt->execute([$productId, $vSku, $vName, $vPrice, $vStock, $isDefault, $vImg]);
-                    } catch (\Exception $vex) {
-                        error_log("Variant insert retry in create for product {$productId}: " . $vex->getMessage());
-                        $fallbackSku = $sku . '-V' . ($idx + 1) . '-' . bin2hex(random_bytes(2));
-                        $vStmt->execute([$productId, $fallbackSku, $vName, $vPrice, $vStock, $isDefault, $vImg]);
-                    }
-                }
-
-                // Automatically sync parent product stock_quantity & stock_status with variants
-                $stStatus = ($totalVariantStock <= 0) ? 'Out of Stock' : (($totalVariantStock < 15) ? 'Low Stock' : 'In Stock');
-                $db->prepare("UPDATE products SET stock_quantity = ?, stock_status = ? WHERE id = ?")->execute([$totalVariantStock, $stStatus, $productId]);
+            // Batch insert variants (1 collision check + 1 batch INSERT)
+            if ($hasValidVariants) {
+                self::batchInsertVariants($db, $productId, $sku, $basePrice, $data['variants']);
             }
 
-            // Save Specifications if provided
-            if (isset($data['highlights']) || isset($data['specs'])) {
-                self::saveSpecifications($productId, $data['highlights'] ?? [], $data['specs'] ?? []);
+            // Batch save specifications if provided
+            if (!empty($data['highlights']) || !empty($data['specs'])) {
+                self::saveSpecifications($productId, $data['highlights'] ?? [], $data['specs'] ?? [], true);
             }
 
-            // Save FAQs if provided
-            if (isset($data['faqs']) && is_array($data['faqs'])) {
-                self::saveFaqs($productId, $data['faqs']);
+            // Batch save FAQs if provided
+            if (!empty($data['faqs']) && is_array($data['faqs'])) {
+                self::saveFaqs($productId, $data['faqs'], true);
+            }
+
+            if ($startedTx && $db->inTransaction()) {
+                $db->commit();
             }
 
             return $productId;
         } catch (\Exception $e) {
+            if ($startedTx && $db->inTransaction()) {
+                $db->rollBack();
+            }
             error_log("Product::create() error: " . $e->getMessage());
             return false;
         }
     }
 
     /**
-     * Update an existing product in the database
+     * Update an existing product in the database (single atomic transaction + batch inserts)
      */
-    public static function update($id, array $data)
+    public static function update($id, array $data, ?array $existing = null)
     {
         $db = self::getDB();
         if (!$db) return false;
 
-        $existing = self::find($id);
+        $intId = (int)$id;
+        if ($existing === null) {
+            $eStmt = $db->prepare("SELECT * FROM products WHERE id = ? LIMIT 1");
+            $eStmt->execute([$intId]);
+            $existing = $eStmt->fetch(PDO::FETCH_ASSOC);
+        }
         if (!$existing) return false;
 
         $title = trim($data['title'] ?? $data['name'] ?? $existing['title'] ?? '');
@@ -850,13 +1147,16 @@ class Product extends Model
         $name = $title;
 
         // Resolve Brand ID
-        $brandId = !empty($data['brand_id']) ? (int)$data['brand_id'] : ($existing['brand_id'] ?? null);
+        $brandId = !empty($data['brand_id']) ? (int)$data['brand_id'] : null;
         if (!$brandId && !empty($data['brand'])) {
             $brandName = trim($data['brand']);
             $bStmt = $db->prepare("SELECT id FROM brands WHERE LOWER(name) = ? OR LOWER(slug) = ? LIMIT 1");
             $bStmt->execute([strtolower($brandName), strtolower($brandName)]);
             $bRow = $bStmt->fetch(PDO::FETCH_ASSOC);
             if ($bRow) $brandId = (int)$bRow['id'];
+        }
+        if (!$brandId) {
+            $brandId = $existing['brand_id'] ?? null;
         }
 
         $sku = !empty($data['sku']) ? trim($data['sku']) : ($existing['sku'] ?? '');
@@ -865,26 +1165,40 @@ class Product extends Model
             $slug = strtolower(preg_replace('/[^a-zA-Z0-9]+/', '-', $title));
             $slug = trim($slug, '-');
         }
-
-        // Unique slug check excluding current record
-        $baseSlug = $slug;
-        $counter = 1;
-        while (true) {
-            $checkStmt = $db->prepare("SELECT id FROM products WHERE slug = ? AND id != ? LIMIT 1");
-            $checkStmt->execute([$slug, (int)$id]);
-            if (!$checkStmt->fetch()) break;
-            $slug = $baseSlug . '-' . $counter;
-            $counter++;
+        if ($slug !== ($existing['slug'] ?? '')) {
+            $slug = self::resolveUniqueSlug($db, $slug, $intId);
         }
 
         $customUrl = $slug;
         $shortDesc = isset($data['short_desc']) ? trim($data['short_desc']) : ($existing['short_desc'] ?? '');
         $longDesc = isset($data['long_desc']) ? trim($data['long_desc']) : (isset($data['description']) ? trim($data['description']) : ($existing['long_desc'] ?? ''));
+        if (array_key_exists('specifications_content', $data)) {
+            $rawSpecHtml = trim($data['specifications_content'] ?? '');
+            $specificationsContent = ($rawSpecHtml !== '' && (trim(strip_tags($rawSpecHtml)) !== '' || stripos($rawSpecHtml, '<img') !== false)) ? $rawSpecHtml : null;
+        } else {
+            $specificationsContent = $existing['specifications_content'] ?? null;
+        }
         $relatedPostsContent = array_key_exists('related_posts_content', $data) ? trim($data['related_posts_content']) : ($existing['related_posts_content'] ?? null);
         $basePrice = isset($data['price']) || isset($data['base_price']) ? (float)str_replace(['$', ','], '', $data['price'] ?? $data['base_price'] ?? 0) : (float)($existing['base_price'] ?? 0);
         $comparePrice = array_key_exists('compare_price', $data) ? (!empty($data['compare_price']) ? (float)str_replace(['$', ','], '', $data['compare_price']) : null) : ($existing['compare_price'] ?? null);
         $stockQuantity = isset($data['stock_quantity']) ? (int)$data['stock_quantity'] : (isset($data['stock']) ? (int)$data['stock'] : (int)($existing['stock_quantity'] ?? 0));
-        
+
+        // Pre-compute stock from variants before UPDATE so we skip a second UPDATE products
+        $hasValidVariants = false;
+        if (isset($data['variants']) && is_array($data['variants']) && !empty($data['variants'])) {
+            $preVariantStock = 0;
+            foreach ($data['variants'] as $v) {
+                $vName = is_array($v) ? trim((string)($v['name'] ?? $v['variant_name'] ?? '')) : trim((string)$v);
+                if ($vName !== '') {
+                    $hasValidVariants = true;
+                    $preVariantStock += is_array($v) ? (int)($v['stock'] ?? $v['stock_quantity'] ?? 0) : 0;
+                }
+            }
+            if ($hasValidVariants) {
+                $stockQuantity = $preVariantStock;
+            }
+        }
+
         $stockStatus = 'In Stock';
         if ($stockQuantity <= 0) {
             $stockStatus = 'Out of Stock';
@@ -900,11 +1214,11 @@ class Product extends Model
         $status = in_array($statusVal, ['published', 'draft', 'archived']) ? $statusVal : ($statusVal === 'active' ? 'published' : 'published');
         $tags = isset($data['tags']) ? (is_array($data['tags']) ? implode(', ', $data['tags']) : trim($data['tags'])) : ($existing['tags'] ?? '');
         $optionNames = array_key_exists('option_names', $data) ? (is_array($data['option_names']) ? json_encode($data['option_names']) : $data['option_names']) : ($existing['option_names'] ?? '["Flavor"]');
-        $seoTitle = array_key_exists('seo_title', $data) 
-            ? (!empty(trim($data['seo_title'] ?? '')) ? trim($data['seo_title']) : null) 
+        $seoTitle = array_key_exists('seo_title', $data)
+            ? (!empty(trim($data['seo_title'] ?? '')) ? trim($data['seo_title']) : null)
             : ($existing['seo_title'] ?? null);
-        $seoDescription = array_key_exists('seo_description', $data) 
-            ? (!empty(trim($data['seo_description'] ?? '')) ? trim($data['seo_description']) : null) 
+        $seoDescription = array_key_exists('seo_description', $data)
+            ? (!empty(trim($data['seo_description'] ?? '')) ? trim($data['seo_description']) : null)
             : ($existing['seo_description'] ?? null);
 
         $bundleBannerActive = isset($data['bundle_banner_active']) ? (int)$data['bundle_banner_active'] : 0;
@@ -930,200 +1244,194 @@ class Product extends Model
             }
         }
 
-        try {
-            if ($hasImageKey) {
-                $sql = "UPDATE products 
-                        SET brand_id = ?, name = ?, title = ?, sku = ?, slug = ?, custom_url = ?, 
-                            short_desc = ?, long_desc = ?, related_posts_content = ?, base_price = ?, compare_price = ?, 
-                            stock_quantity = ?, stock_status = ?, featured_image = ?, status = ?, 
-                            tags = ?, option_names = ?, seo_title = ?, seo_description = ?,
-                            bundle_banner_active = ?, bundle_banner_img = ?, bundle_banner_link = ?,
-                            frequently_bought_together = ?,
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE id = ?";
-                $params = [
-                    $brandId, $name, $title, $sku, $slug, $customUrl,
-                    $shortDesc, $longDesc, $relatedPostsContent, $basePrice, $comparePrice,
-                    $stockQuantity, $stockStatus, $featuredImage, $status,
-                    $tags, $optionNames, $seoTitle, $seoDescription,
-                    $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
-                    $frequentlyBoughtTogether,
-                    (int)$id
-                ];
-            } else {
-                $sql = "UPDATE products 
-                        SET brand_id = ?, name = ?, title = ?, sku = ?, slug = ?, custom_url = ?, 
-                            short_desc = ?, long_desc = ?, related_posts_content = ?, base_price = ?, compare_price = ?, 
-                            stock_quantity = ?, stock_status = ?, status = ?, 
-                            tags = ?, option_names = ?, seo_title = ?, seo_description = ?,
-                            bundle_banner_active = ?, bundle_banner_img = ?, bundle_banner_link = ?,
-                            frequently_bought_together = ?,
-                            updated_at = CURRENT_TIMESTAMP
-                        WHERE id = ?";
-                $params = [
-                    $brandId, $name, $title, $sku, $slug, $customUrl,
-                    $shortDesc, $longDesc, $relatedPostsContent, $basePrice, $comparePrice,
-                    $stockQuantity, $stockStatus, $status,
-                    $tags, $optionNames, $seoTitle, $seoDescription,
-                    $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
-                    $frequentlyBoughtTogether,
-                    (int)$id
-                ];
-            }
-
-            $stmt = $db->prepare($sql);
-            $stmt->execute($params);
-
-            // Update collection links (Supports multiple collection IDs / names with single fallback)
-            $colIds = [];
+        // Resolve Collection IDs BEFORE starting transaction
+        $shouldSyncCols = isset($data['collections']) || isset($data['collection_ids']) || isset($data['collection']) || isset($data['collection_id']);
+        $colIds = [];
+        if ($shouldSyncCols) {
+            $colNamesToLookup = [];
             if (isset($data['collection_ids']) && is_array($data['collection_ids'])) {
                 foreach ($data['collection_ids'] as $cid) {
                     $cInt = (int)$cid;
-                    if ($cInt > 0 && !in_array($cInt, $colIds)) $colIds[] = $cInt;
+                    if ($cInt > 0) $colIds[$cInt] = $cInt;
                 }
             }
             if (isset($data['collections']) && is_array($data['collections'])) {
                 foreach ($data['collections'] as $cItem) {
                     if (is_numeric($cItem)) {
                         $cInt = (int)$cItem;
-                        if ($cInt > 0 && !in_array($cInt, $colIds)) $colIds[] = $cInt;
+                        if ($cInt > 0) $colIds[$cInt] = $cInt;
                     } else {
-                        $cName = trim((string)$cItem);
-                        if (!empty($cName)) {
-                            $cStmt = $db->prepare("SELECT id FROM collections WHERE LOWER(name) = ? OR LOWER(slug) = ? LIMIT 1");
-                            $cStmt->execute([strtolower($cName), strtolower($cName)]);
-                            $cRow = $cStmt->fetch(PDO::FETCH_ASSOC);
-                            if ($cRow && !in_array((int)$cRow['id'], $colIds)) {
-                                $colIds[] = (int)$cRow['id'];
-                            }
-                        }
+                        $cName = strtolower(trim((string)$cItem));
+                        if ($cName !== '') $colNamesToLookup[$cName] = $cName;
                     }
                 }
             }
-            if (empty($colIds) && !isset($data['collections']) && !isset($data['collection_ids'])) {
+            if (empty($colIds) && empty($colNamesToLookup) && !isset($data['collections']) && !isset($data['collection_ids'])) {
                 $colId = !empty($data['collection_id']) ? (int)$data['collection_id'] : null;
-                if (!$colId && !empty($data['collection'])) {
-                    $colName = trim((string)$data['collection']);
-                    $cStmt = $db->prepare("SELECT id FROM collections WHERE LOWER(name) = ? OR LOWER(slug) = ? LIMIT 1");
-                    $cStmt->execute([strtolower($colName), strtolower($colName)]);
-                    $cRow = $cStmt->fetch(PDO::FETCH_ASSOC);
-                    if ($cRow) $colId = (int)$cRow['id'];
+                if ($colId) {
+                    $colIds[$colId] = $colId;
+                } elseif (!empty($data['collection'])) {
+                    $cName = strtolower(trim((string)$data['collection']));
+                    if ($cName !== '') $colNamesToLookup[$cName] = $cName;
                 }
-                if ($colId) $colIds[] = $colId;
+            }
+            if (!empty($colNamesToLookup)) {
+                $names = array_values($colNamesToLookup);
+                $ph = implode(',', array_fill(0, count($names), '?'));
+                $cStmt = $db->prepare("SELECT id FROM collections WHERE LOWER(name) IN ({$ph}) OR LOWER(slug) IN ({$ph})");
+                $cStmt->execute(array_merge($names, $names));
+                foreach ($cStmt->fetchAll(PDO::FETCH_COLUMN) as $foundCid) {
+                    $cInt = (int)$foundCid;
+                    if ($cInt > 0) $colIds[$cInt] = $cInt;
+                }
+            }
+            $colIds = array_values($colIds);
+        }
+
+        // Deduplicate images in O(1) map
+        $shouldSyncImages = isset($data['existing_images']) || isset($data['images']) || !empty($data['variants']);
+        $finalImages = [];
+        if ($shouldSyncImages) {
+            $finalImagesMap = [];
+            foreach (['existing_images', 'images'] as $imgKey) {
+                if (!empty($data[$imgKey]) && is_array($data[$imgKey])) {
+                    foreach ($data[$imgKey] as $img) {
+                        $img = trim((string)$img);
+                        if ($img !== '' && !isset($finalImagesMap[$img])) {
+                            $finalImagesMap[$img] = $img;
+                        }
+                    }
+                }
+            }
+            if (!empty($data['variants']) && is_array($data['variants'])) {
+                foreach ($data['variants'] as $v) {
+                    $vImg = is_array($v) ? trim((string)($v['image_url'] ?? '')) : '';
+                    if ($vImg !== '' && !isset($finalImagesMap[$vImg])) {
+                        $finalImagesMap[$vImg] = $vImg;
+                    }
+                }
+            }
+            $finalImages = array_values($finalImagesMap);
+        }
+
+        $startedTx = false;
+        try {
+            if (!$db->inTransaction()) {
+                $db->beginTransaction();
+                $startedTx = true;
             }
 
-            if (isset($data['collections']) || isset($data['collection_ids']) || isset($data['collection']) || isset($data['collection_id'])) {
-                $delColStmt = $db->prepare("DELETE FROM product_collections WHERE product_id = ?");
-                $delColStmt->execute([(int)$id]);
+            $runUpdate = function (bool $includeSpecCol) use (
+                $db, $hasImageKey, $brandId, $name, $title, $sku, $slug, $customUrl,
+                $shortDesc, $longDesc, $specificationsContent, $relatedPostsContent,
+                $basePrice, $comparePrice, $stockQuantity, $stockStatus, $featuredImage,
+                $status, $tags, $optionNames, $seoTitle, $seoDescription,
+                $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
+                $frequentlyBoughtTogether, $intId
+            ) {
+                $specSetSql = $includeSpecCol ? "specifications_content = ?, " : "";
+                $imgSetSql = $hasImageKey ? "featured_image = ?, " : "";
+                $sql = "UPDATE products 
+                        SET brand_id = ?, name = ?, title = ?, sku = ?, slug = ?, custom_url = ?, 
+                            short_desc = ?, long_desc = ?, {$specSetSql}related_posts_content = ?, base_price = ?, compare_price = ?, 
+                            stock_quantity = ?, stock_status = ?, {$imgSetSql}status = ?, 
+                            tags = ?, option_names = ?, seo_title = ?, seo_description = ?,
+                            bundle_banner_active = ?, bundle_banner_img = ?, bundle_banner_link = ?,
+                            frequently_bought_together = ?,
+                            updated_at = CURRENT_TIMESTAMP
+                        WHERE id = ?";
+                $params = [$brandId, $name, $title, $sku, $slug, $customUrl, $shortDesc, $longDesc];
+                if ($includeSpecCol) $params[] = $specificationsContent;
+                $params = array_merge($params, [$relatedPostsContent, $basePrice, $comparePrice, $stockQuantity, $stockStatus]);
+                if ($hasImageKey) $params[] = $featuredImage;
+                $params = array_merge($params, [
+                    $status, $tags, $optionNames, $seoTitle, $seoDescription,
+                    $bundleBannerActive, $bundleBannerImg, $bundleBannerLink,
+                    $frequentlyBoughtTogether, $intId
+                ]);
+                $db->prepare($sql)->execute($params);
+            };
 
+            try {
+                $runUpdate(true);
+            } catch (\PDOException $colEx) {
+                if (stripos($colEx->getMessage(), 'specifications_content') !== false) {
+                    if ($startedTx && $db->inTransaction()) {
+                        $db->rollBack();
+                        $startedTx = false;
+                    }
+                    $hasSpecCol = self::ensureSpecificationsContentColumn($db);
+                    if (!$db->inTransaction()) {
+                        $db->beginTransaction();
+                        $startedTx = true;
+                    }
+                    $runUpdate($hasSpecCol);
+                } else {
+                    throw $colEx;
+                }
+            }
+
+            // Update collection links in 1 DELETE + 1 batch INSERT
+            if ($shouldSyncCols) {
+                $db->prepare("DELETE FROM product_collections WHERE product_id = ?")->execute([$intId]);
                 if (!empty($colIds)) {
-                    $pcStmt = $db->prepare("INSERT IGNORE INTO product_collections (product_id, collection_id) VALUES (?, ?)");
+                    $cPh = implode(', ', array_fill(0, count($colIds), '(?, ?)'));
+                    $cVals = [];
                     foreach ($colIds as $cid) {
-                        $pcStmt->execute([(int)$id, $cid]);
+                        $cVals[] = $intId;
+                        $cVals[] = $cid;
                     }
+                    $db->prepare("INSERT IGNORE INTO product_collections (product_id, collection_id) VALUES {$cPh}")->execute($cVals);
                 }
             }
 
-            // Sync images in product_images table
-            if (isset($data['existing_images']) || isset($data['images']) || !empty($data['variants'])) {
-                $finalImages = [];
-                if (!empty($data['existing_images']) && is_array($data['existing_images'])) {
-                    foreach ($data['existing_images'] as $eImg) {
-                        $eImg = trim($eImg);
-                        if (!empty($eImg) && !in_array($eImg, $finalImages)) {
-                            $finalImages[] = $eImg;
-                        }
-                    }
-                }
-                if (!empty($data['images']) && is_array($data['images'])) {
-                    foreach ($data['images'] as $nImg) {
-                        $nImg = trim($nImg);
-                        if (!empty($nImg) && !in_array($nImg, $finalImages)) {
-                            $finalImages[] = $nImg;
-                        }
-                    }
-                }
-                if (!empty($data['variants']) && is_array($data['variants'])) {
-                    foreach ($data['variants'] as $v) {
-                        $vImg = is_array($v) ? trim($v['image_url'] ?? '') : '';
-                        if (!empty($vImg) && !in_array($vImg, $finalImages)) {
-                            $finalImages[] = $vImg;
-                        }
-                    }
-                }
-
-                $db->prepare("DELETE FROM product_images WHERE product_id = ?")->execute([(int)$id]);
+            // Sync images in 1 DELETE + 1 batch INSERT
+            if ($shouldSyncImages) {
+                $db->prepare("DELETE FROM product_images WHERE product_id = ?")->execute([$intId]);
                 if (!empty($finalImages)) {
-                    $imgStmt = $db->prepare("INSERT INTO product_images (product_id, image_url, alt_text, sort_order) VALUES (?, ?, ?, ?)");
-                    foreach ($finalImages as $order => $imgUrl) {
-                        $altText = image_alt_from_path($imgUrl, $title);
-                        $imgStmt->execute([(int)$id, $imgUrl, $altText, $order + 1]);
+                    $order = 1;
+                    foreach (array_chunk($finalImages, 100) as $imgChunk) {
+                        $iPh = [];
+                        $iVals = [];
+                        foreach ($imgChunk as $imgUrl) {
+                            $iPh[] = '(?, ?, ?, ?)';
+                            $iVals[] = $intId;
+                            $iVals[] = $imgUrl;
+                            $iVals[] = image_alt_from_path($imgUrl, $title);
+                            $iVals[] = $order++;
+                        }
+                        $db->prepare("INSERT INTO product_images (product_id, image_url, alt_text, sort_order) VALUES " . implode(', ', $iPh))->execute($iVals);
                     }
                 }
             }
 
-            // Save Variants if provided
+            // Sync variants in 1 DELETE + 1 batch collision check + 1 batch INSERT
             if (isset($data['variants']) && is_array($data['variants'])) {
-                $db->prepare("DELETE FROM product_variants WHERE product_id = ?")->execute([(int)$id]);
-                if (!empty($data['variants'])) {
-                    $vStmt = $db->prepare("INSERT INTO product_variants (product_id, sku, variant_name, price, stock_quantity, is_default, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)");
-                    $seenSkus = [];
-                    $totalVariantStock = 0;
-                    foreach ($data['variants'] as $idx => $v) {
-                        $vName = is_array($v) ? ($v['name'] ?? $v['variant_name'] ?? '') : (string)$v;
-                        if (empty($vName)) continue;
-                        $rawSku = trim(is_array($v) ? ($v['sku'] ?? '') : '');
-                        $candidateSku = !empty($rawSku) ? $rawSku : ($sku . '-V' . ($idx + 1));
-
-                        // Ensure SKU is unique within this product's variants batch
-                        $vSku = $candidateSku;
-                        $dupCount = 1;
-                        while (in_array(strtoupper($vSku), $seenSkus)) {
-                            $vSku = $candidateSku . '-' . ($dupCount++);
-                        }
-
-                        // Check if this SKU collides with another product in product_variants
-                        $chk = $db->prepare("SELECT id FROM product_variants WHERE sku = ? AND product_id != ? LIMIT 1");
-                        $chk->execute([$vSku, (int)$id]);
-                        if ($chk->fetch()) {
-                            $vSku = $vSku . '-' . (int)$id . '-' . ($idx + 1);
-                        }
-
-                        $seenSkus[] = strtoupper($vSku);
-
-                        $vPrice = is_array($v) ? (float)($v['price'] ?? $basePrice) : $basePrice;
-                        $vStock = is_array($v) ? (int)($v['stock'] ?? $v['stock_quantity'] ?? 0) : 0;
-                        $totalVariantStock += $vStock;
-                        $vImg = is_array($v) ? (!empty($v['image_url']) ? $v['image_url'] : null) : null;
-                        $isDefault = ($idx === 0) ? 1 : 0;
-
-                        try {
-                            $vStmt->execute([(int)$id, $vSku, $vName, $vPrice, $vStock, $isDefault, $vImg]);
-                        } catch (\Exception $vex) {
-                            error_log("Variant insert retry in update for product {$id}: " . $vex->getMessage());
-                            $fallbackSku = $sku . '-V' . ($idx + 1) . '-' . bin2hex(random_bytes(2));
-                            $vStmt->execute([(int)$id, $fallbackSku, $vName, $vPrice, $vStock, $isDefault, $vImg]);
-                        }
-                    }
-
-                    // Automatically sync parent product stock_quantity & stock_status with variants
-                    $stStatus = ($totalVariantStock <= 0) ? 'Out of Stock' : (($totalVariantStock < 15) ? 'Low Stock' : 'In Stock');
-                    $db->prepare("UPDATE products SET stock_quantity = ?, stock_status = ? WHERE id = ?")->execute([$totalVariantStock, $stStatus, (int)$id]);
+                $db->prepare("DELETE FROM product_variants WHERE product_id = ?")->execute([$intId]);
+                if ($hasValidVariants) {
+                    self::batchInsertVariants($db, $intId, $sku, $basePrice, $data['variants']);
                 }
             }
 
             // Save Specifications if provided
             if (isset($data['highlights']) || isset($data['specs'])) {
-                self::saveSpecifications($id, $data['highlights'] ?? [], $data['specs'] ?? []);
+                self::saveSpecifications($intId, $data['highlights'] ?? [], $data['specs'] ?? []);
             }
 
             // Save FAQs if provided
             if (isset($data['faqs']) && is_array($data['faqs'])) {
-                self::saveFaqs($id, $data['faqs']);
+                self::saveFaqs($intId, $data['faqs']);
+            }
+
+            if ($startedTx && $db->inTransaction()) {
+                $db->commit();
             }
 
             return true;
         } catch (\Exception $e) {
+            if ($startedTx && $db->inTransaction()) {
+                $db->rollBack();
+            }
             error_log("Product::update() error: " . $e->getMessage());
             return false;
         }
@@ -1181,15 +1489,20 @@ class Product extends Model
     }
 
     /**
-     * Delete product and all associated dependencies
+     * Delete product and all associated dependencies (single atomic transaction)
      */
     public static function delete($id)
     {
         $db = self::getDB();
         if (!$db) return false;
 
+        $startedTx = false;
         try {
             $intId = (int)$id;
+            if (!$db->inTransaction()) {
+                $db->beginTransaction();
+                $startedTx = true;
+            }
 
             // Delete dependencies
             $db->prepare("DELETE FROM product_collections WHERE product_id = ?")->execute([$intId]);
@@ -1202,8 +1515,16 @@ class Product extends Model
 
             // Delete product
             $stmt = $db->prepare("DELETE FROM products WHERE id = ?");
-            return $stmt->execute([$intId]);
+            $res = $stmt->execute([$intId]);
+
+            if ($startedTx && $db->inTransaction()) {
+                $db->commit();
+            }
+            return $res;
         } catch (\Exception $e) {
+            if ($startedTx && $db->inTransaction()) {
+                $db->rollBack();
+            }
             error_log("Product::delete() error: " . $e->getMessage());
             return false;
         }
@@ -1295,36 +1616,45 @@ class Product extends Model
     /**
      * Save/Replace Specifications (both highlights and detailed table) for a product
      */
-    public static function saveSpecifications($productId, array $highlights = [], array $specs = [])
+    public static function saveSpecifications($productId, array $highlights = [], array $specs = [], bool $skipDelete = false)
     {
         $db = self::getDB();
         if (!$db || empty($productId)) return false;
 
         try {
-            $db->prepare("DELETE FROM product_specifications WHERE product_id = ?")->execute([(int)$productId]);
+            $intId = (int)$productId;
+            if (!$skipDelete) {
+                $db->prepare("DELETE FROM product_specifications WHERE product_id = ?")->execute([$intId]);
+            }
 
-            $stmt = $db->prepare("INSERT INTO product_specifications (product_id, spec_key, spec_value, is_highlight, icon_type, spec_group, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?)");
-
-            // Save Highlights (is_highlight = 1)
+            $rows = [];
             $hOrder = 1;
             foreach ($highlights as $h) {
                 $key = trim($h['key'] ?? $h['spec_key'] ?? $h['label'] ?? '');
                 $val = trim($h['value'] ?? $h['spec_value'] ?? '');
                 $icon = trim($h['icon_type'] ?? 'general');
-                if (!empty($key) && !empty($val)) {
-                    $stmt->execute([(int)$productId, $key, $val, 1, $icon, 'Key Highlights', $hOrder++]);
+                if ($key !== '' && $val !== '') {
+                    $rows[] = [$intId, $key, $val, 1, $icon, 'Key Highlights', $hOrder++];
                 }
             }
 
-            // Save Detailed Specs (is_highlight = 0)
             $sOrder = 1;
             foreach ($specs as $s) {
                 $key = trim($s['key'] ?? $s['spec_key'] ?? '');
                 $val = trim($s['value'] ?? $s['spec_value'] ?? '');
                 $group = trim($s['spec_group'] ?? 'General Specs');
-                if (!empty($key) && !empty($val)) {
-                    $stmt->execute([(int)$productId, $key, $val, 0, 'general', $group, $sOrder++]);
+                if ($key !== '' && $val !== '') {
+                    $rows[] = [$intId, $key, $val, 0, 'general', $group, $sOrder++];
                 }
+            }
+
+            if (!empty($rows)) {
+                $ph = implode(', ', array_fill(0, count($rows), '(?, ?, ?, ?, ?, ?, ?)'));
+                $vals = [];
+                foreach ($rows as $r) {
+                    foreach ($r as $v) $vals[] = $v;
+                }
+                $db->prepare("INSERT INTO product_specifications (product_id, spec_key, spec_value, is_highlight, icon_type, spec_group, sort_order) VALUES {$ph}")->execute($vals);
             }
 
             return true;
@@ -1386,50 +1716,91 @@ class Product extends Model
     }
 
     /**
-     * Dynamic Related Products ("You May Also Like")
+     * Dynamic Related Products ("You May Also Like") - Strictly Same Collection
      */
     public static function getRelatedProducts($productId, $brandId = null, $collectionId = null, $limit = 6)
     {
         $db = self::getDB();
         if ($db) {
             try {
+                // Fetch all collections assigned to this product
+                $cStmt = $db->prepare("
+                    SELECT c.id, c.slug
+                    FROM product_collections pc
+                    JOIN collections c ON pc.collection_id = c.id
+                    WHERE pc.product_id = ?
+                ");
+                $cStmt->execute([(int)$productId]);
+                $assignedCols = $cStmt->fetchAll(PDO::FETCH_ASSOC);
+
+                // Prioritize core category collections over generic promo buckets (New Arrivals / Best Sellers)
+                $promoSlugs = ['new-arrivals', 'new-arrival', 'best-sellers', 'best-seller', 'best-selling', 'best-sellings', 'bestsellers', 'featured', 'sale', 'deals', 'all'];
+                $primaryColIds = [];
+                $allColIds = [];
+                foreach ($assignedCols as $ac) {
+                    $cid = (int)$ac['id'];
+                    $cslug = strtolower(trim((string)($ac['slug'] ?? '')));
+                    $allColIds[] = $cid;
+                    if (!in_array($cslug, $promoSlugs, true)) {
+                        $primaryColIds[] = $cid;
+                    }
+                }
+
+                $targetColIds = !empty($primaryColIds) ? $primaryColIds : $allColIds;
+                if (empty($targetColIds) && !empty($collectionId)) {
+                    $targetColIds = [(int)$collectionId];
+                }
+
+                if (empty($targetColIds)) {
+                    return [];
+                }
+
+                $placeholders = implode(',', array_fill(0, count($targetColIds), '?'));
                 $sql = "SELECT p.*, 
+                               COALESCE((SELECT COUNT(*) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0) AS reviews_count,
+                               COALESCE((SELECT ROUND(AVG(rating), 2) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0.00) AS rating_avg,
                                b.name AS brand,
                                COALESCE(c.name, 'Disposables') AS category,
                                c.slug AS category_slug,
-                               COALESCE(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp') AS img
+                               COALESCE(NULLIF(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp'), 'assets/images/no-image.svg') AS img
                         FROM products p 
                         LEFT JOIN brands b ON p.brand_id = b.id
-                        LEFT JOIN product_collections pc ON p.id = pc.product_id
-                        LEFT JOIN collections c ON pc.collection_id = c.id
-                        WHERE p.id != ? AND p.status = 'published' ";
-                
-                $params = [(int)$productId];
-                if (!empty($collectionId)) {
-                    $sql .= " AND (pc.collection_id = ? OR p.brand_id = ?) ";
-                    $params[] = (int)$collectionId;
-                    $params[] = (int)$brandId;
-                } elseif (!empty($brandId)) {
-                    $sql .= " AND p.brand_id = ? ";
-                    $params[] = (int)$brandId;
-                }
+                        INNER JOIN product_collections pc ON p.id = pc.product_id
+                        INNER JOIN collections c ON pc.collection_id = c.id
+                        WHERE p.id != ? AND p.status = 'published' AND pc.collection_id IN ($placeholders)
+                        GROUP BY p.id
+                        ORDER BY p.is_bestseller DESC, p.id DESC
+                        LIMIT " . (int)$limit;
 
-                $sql .= " GROUP BY p.id ORDER BY p.is_bestseller DESC, p.id DESC LIMIT " . (int)$limit;
                 $stmt = $db->prepare($sql);
-                $stmt->execute($params);
+                $stmt->execute(array_merge([(int)$productId], $targetColIds));
                 $results = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-                if (count($results) < $limit) {
-                    $fillSql = "SELECT p.*, b.name AS brand, COALESCE(c.name, 'Disposables') AS category, c.slug AS category_slug, COALESCE(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp') AS img
-                                FROM products p
-                                LEFT JOIN brands b ON p.brand_id = b.id
-                                LEFT JOIN product_collections pc ON p.id = pc.product_id
-                                LEFT JOIN collections c ON pc.collection_id = c.id
-                                WHERE p.id != ? AND p.status = 'published'
-                                GROUP BY p.id ORDER BY p.id DESC LIMIT " . (int)$limit;
-                    $fillStmt = $db->prepare($fillSql);
-                    $fillStmt->execute([(int)$productId]);
-                    $results = $fillStmt->fetchAll(PDO::FETCH_ASSOC);
+                // If primary category has fewer than $limit, top up from product's other assigned collections (no duplicates)
+                if (count($results) < $limit && !empty($primaryColIds) && count($allColIds) > count($primaryColIds)) {
+                    $existingIds = array_merge([(int)$productId], array_map(function ($r) { return (int)$r['id']; }, $results));
+                    $remaining = (int)$limit - count($results);
+                    $exPh = implode(',', array_fill(0, count($existingIds), '?'));
+                    $allPh = implode(',', array_fill(0, count($allColIds), '?'));
+
+                    $topUpSql = "SELECT p.*, 
+                                        COALESCE((SELECT COUNT(*) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0) AS reviews_count,
+                                        COALESCE((SELECT ROUND(AVG(rating), 2) FROM product_reviews pr WHERE pr.product_id = p.id AND pr.status = 'approved'), 0.00) AS rating_avg,
+                                        b.name AS brand,
+                                        COALESCE(c.name, 'Disposables') AS category,
+                                        c.slug AS category_slug,
+                                        COALESCE(NULLIF(NULLIF(p.featured_image, ''), 'assets/images/vape-image.webp'), 'assets/images/no-image.svg') AS img
+                                 FROM products p
+                                 LEFT JOIN brands b ON p.brand_id = b.id
+                                 INNER JOIN product_collections pc ON p.id = pc.product_id
+                                 INNER JOIN collections c ON pc.collection_id = c.id
+                                 WHERE p.id NOT IN ($exPh) AND p.status = 'published' AND pc.collection_id IN ($allPh)
+                                 GROUP BY p.id
+                                 ORDER BY p.is_bestseller DESC, p.id DESC
+                                 LIMIT " . $remaining;
+                    $topUpStmt = $db->prepare($topUpSql);
+                    $topUpStmt->execute(array_merge($existingIds, $allColIds));
+                    $results = array_merge($results, $topUpStmt->fetchAll(PDO::FETCH_ASSOC));
                 }
 
                 return $results;
@@ -1459,26 +1830,36 @@ class Product extends Model
     }
 
     /**
-     * Save/Replace FAQs for a product
+     * Save/Replace FAQs for a product (single batch INSERT)
      */
-    public static function saveFaqs($productId, array $faqs)
+    public static function saveFaqs($productId, array $faqs, bool $skipDelete = false)
     {
         $db = self::getDB();
         if (!$db || empty($productId)) return false;
 
         try {
-            $db->prepare("DELETE FROM product_faqs WHERE product_id = ?")->execute([(int)$productId]);
+            $intId = (int)$productId;
+            if (!$skipDelete) {
+                $db->prepare("DELETE FROM product_faqs WHERE product_id = ?")->execute([$intId]);
+            }
 
-            if (!empty($faqs)) {
-                $stmt = $db->prepare("INSERT INTO product_faqs (product_id, question, answer, sort_order) VALUES (?, ?, ?, ?)");
-                $order = 1;
-                foreach ($faqs as $faq) {
-                    $question = trim($faq['question'] ?? '');
-                    $answer = trim($faq['answer'] ?? '');
-                    if (!empty($question) && !empty($answer)) {
-                        $stmt->execute([(int)$productId, $question, $answer, $order++]);
-                    }
+            $rows = [];
+            $order = 1;
+            foreach ($faqs as $faq) {
+                $question = trim($faq['question'] ?? '');
+                $answer = trim($faq['answer'] ?? '');
+                if ($question !== '' && $answer !== '') {
+                    $rows[] = [$intId, $question, $answer, $order++];
                 }
+            }
+
+            if (!empty($rows)) {
+                $ph = implode(', ', array_fill(0, count($rows), '(?, ?, ?, ?)'));
+                $vals = [];
+                foreach ($rows as $r) {
+                    foreach ($r as $v) $vals[] = $v;
+                }
+                $db->prepare("INSERT INTO product_faqs (product_id, question, answer, sort_order) VALUES {$ph}")->execute($vals);
             }
             return true;
         } catch (\Exception $e) {

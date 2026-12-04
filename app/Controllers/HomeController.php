@@ -12,16 +12,24 @@ class HomeController extends Controller
 {
     public function index()
     {
+        // Show Coming Soon countdown ONLY on the root homepage until 11 Dec night 12:00 AM (Saturday Dec 12, 2026 00:00:00)
+        // Once this time passes, the full storefront homepage loads automatically.
+        $launchTimestamp = strtotime('2026-12-12 00:00:00');
+        if (time() < $launchTimestamp) {
+            $this->render('front.home.countdown', [
+                'launch_timestamp' => $launchTimestamp
+            ]);
+            return;
+        }
+
         $brands = Brand::active();
         $categories = Collection::getMainCategories(4);
         $newArrivals = Product::newArrivals(10);
         $bestSellers = Product::bestSellers(10);
         $disposableVapes = Product::disposables(18);
-        $vapeJuices = Product::vapeJuices(6);
-        $nicotinePouches = Product::nicotinePouches(6);
+        $vapeJuices = Product::vapeJuices(18);
+        $nicotinePouches = Product::nicotinePouches(18);
         $latestBlogs = BlogPost::latest(4);
-        $heroSlides = ThemeSection::getHeroSlides();
-        $twinBanners = ThemeSection::getTwinBanners();
         $seoContent = ThemeSection::getSeoContent();
 
         $this->render('front.home.index', [
@@ -37,8 +45,6 @@ class HomeController extends Controller
             'vapeJuices' => $vapeJuices,
             'nicotinePouches' => $nicotinePouches,
             'latestBlogs' => $latestBlogs,
-            'heroSlides' => $heroSlides,
-            'twinBanners' => $twinBanners,
             'seoContent' => $seoContent
         ]);
     }

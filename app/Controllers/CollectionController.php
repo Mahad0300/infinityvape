@@ -87,8 +87,8 @@ class CollectionController extends Controller
             ];
         }
 
-        // Get all active collections for the Shop By filter sidebar
-        $allCollections = Collection::all();
+        // Get all active collections for the Shop By filter sidebar (published products count only)
+        $allCollections = Collection::all(true);
 
         // Target slug for product querying
         $filterSlug = ($collection['slug'] === 'all') ? null : $collection['slug'];

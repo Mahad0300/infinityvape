@@ -7,6 +7,23 @@ use PDO;
 class Brand extends Model
 {
     /**
+     * Lightweight brands list for Admin dropdowns (no joins, no counts)
+     */
+    public static function allForSelect(): array
+    {
+        $db = self::getDB();
+        if (!$db) return [];
+
+        try {
+            $stmt = $db->query("SELECT id, name, slug, is_active FROM brands ORDER BY sort_order ASC, id ASC");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            error_log("Brand::allForSelect() error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
      * Get all brands with attached products count
      */
     public static function all()
@@ -40,7 +57,7 @@ class Brand extends Model
         if (!$db) return [];
 
         try {
-            $sql = "SELECT b.*, COUNT(p.id) AS products_count
+            $sql = "SELECT b.*, COUNT(DISTINCT CASE WHEN p.status = 'published' THEN p.id END) AS products_count
                     FROM brands b
                     LEFT JOIN products p ON b.id = p.brand_id
                     WHERE b.is_active = 1

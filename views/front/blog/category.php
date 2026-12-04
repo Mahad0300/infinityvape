@@ -65,7 +65,7 @@ include dirname(__DIR__) . '/includes/header.php';
         <div class="tag-page-header">
           <h1 class="tag-page-title"><?= htmlspecialchars($category_name) ?></h1>
           <?php if (!empty($category['description'])): ?>
-            <p class="tag-page-desc" style="color: #64748b; font-size: 15px; margin-top: 8px; line-height: 1.5;">
+            <p class="tag-page-desc" style="color: #1f2937; font-size: 15px; margin-top: 8px; line-height: 1.5;">
               <?= htmlspecialchars($category['description']) ?>
             </p>
           <?php endif; ?>

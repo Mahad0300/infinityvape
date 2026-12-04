@@ -7,23 +7,44 @@ use PDO;
 class Collection extends Model
 {
     /**
+     * Lightweight collections list for Admin dropdowns/checkboxes (no joins, no counts)
+     */
+    public static function allForSelect(): array
+    {
+        $db = self::getDB();
+        if (!$db) return [];
+
+        try {
+            $stmt = $db->query("SELECT id, name, slug, parent_id, is_active FROM collections ORDER BY sort_order ASC, id ASC");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            error_log("Collection::allForSelect() error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
      * Get all collections with dynamic products count and parent name
      */
-    public static function all()
+    public static function all(bool $onlyPublished = false)
     {
         $db = self::getDB();
         if (!$db) return [];
 
         try {
             self::ensureLongDescriptionColumn($db);
+            $countExpr = $onlyPublished
+                ? "COUNT(DISTINCT CASE WHEN p.status = 'published' THEN p.id END)"
+                : "COUNT(DISTINCT p.id)";
             $sql = "SELECT c.*, 
-                           COUNT(pc.product_id) AS products_count, 
-                           p.name AS parent_name,
-                           p.slug AS parent_slug,
+                           {$countExpr} AS products_count, 
+                           parent.name AS parent_name,
+                           parent.slug AS parent_slug,
                            IF(c.is_active = 1, 'Active', 'Inactive') AS status_label
                     FROM collections c
                     LEFT JOIN product_collections pc ON c.id = pc.collection_id
-                    LEFT JOIN collections p ON c.parent_id = p.id
+                    LEFT JOIN products p ON pc.product_id = p.id
+                    LEFT JOIN collections parent ON c.parent_id = parent.id
                     GROUP BY c.id
                     ORDER BY c.sort_order ASC, c.id ASC";
             
@@ -45,13 +66,14 @@ class Collection extends Model
 
         try {
             $sql = "SELECT c.*, 
-                           COUNT(pc.product_id) AS products_count, 
-                           p.name AS parent_name,
-                           p.slug AS parent_slug,
+                           COUNT(DISTINCT p.id) AS products_count, 
+                           parent.name AS parent_name,
+                           parent.slug AS parent_slug,
                            IF(c.is_active = 1, 'Active', 'Inactive') AS status_label
                     FROM collections c
                     LEFT JOIN product_collections pc ON c.id = pc.collection_id
-                    LEFT JOIN collections p ON c.parent_id = p.id
+                    LEFT JOIN products p ON pc.product_id = p.id
+                    LEFT JOIN collections parent ON c.parent_id = parent.id
                     WHERE c.id = ?
                     GROUP BY c.id
                     LIMIT 1";

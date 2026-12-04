@@ -12,7 +12,7 @@ class ProductController extends AdminController
      */
     public function index()
     {
-        $products = Product::all();
+        $products = Product::allForAdminList();
 
         $this->render('admin.products.index', [
             'page_title' => 'Products Management',
@@ -30,6 +30,14 @@ class ProductController extends AdminController
     public function create()
     {
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            @set_time_limit(120);
+
+            if (empty($_POST) && empty($_FILES) && !empty($_SERVER['CONTENT_LENGTH']) && (int)$_SERVER['CONTENT_LENGTH'] > 0) {
+                set_flash('error', 'Upload size exceeded the server post_max_size limit. Please retry with smaller images.');
+                $this->redirect('admin/add-product');
+                return;
+            }
+
             if (!verify_csrf_token()) {
                 set_flash('error', 'Security token expired or invalid request. Please try again.');
                 $this->redirect('admin/add-product');
@@ -322,6 +330,7 @@ class ProductController extends AdminController
                 'status' => trim($_POST['status'] ?? 'published'),
                 'description' => trim($_POST['description'] ?? ''),
                 'short_desc' => trim($_POST['short_desc'] ?? ''),
+                'specifications_content' => trim($_POST['specifications_content'] ?? ''),
                 'related_posts_content' => trim($_POST['related_posts_content'] ?? ''),
                 'tags' => trim($_POST['tags'] ?? ''),
                 'featured_image' => $featuredImage,
@@ -336,17 +345,13 @@ class ProductController extends AdminController
                 'bundle_banner_active' => $bundleBannerActive,
                 'bundle_banner_img' => $bundleBannerImg,
                 'bundle_banner_link' => $bundleBannerLink,
-                'frequently_bought_together' => $fbtIds
+                'frequently_bought_together' => $fbtIds,
+                'faqs' => (!empty($_POST['faqs']) && is_array($_POST['faqs'])) ? $_POST['faqs'] : []
             ];
 
             $newId = Product::create($data);
 
             if ($newId) {
-                // Save custom FAQs if provided
-                if (!empty($_POST['faqs']) && is_array($_POST['faqs'])) {
-                    Product::saveFaqs($newId, $_POST['faqs']);
-                }
-
                 set_flash('success', "Product '{$title}' created successfully.");
                 $this->redirect('admin/products');
             } else {
@@ -355,9 +360,9 @@ class ProductController extends AdminController
             }
         }
 
-        $collections = Collection::all();
-        $brands = Brand::all();
-        $allProducts = Product::all();
+        $collections = Collection::allForSelect();
+        $brands = Brand::allForSelect();
+        $allProducts = Product::allForPicker();
 
         $this->render('admin.products.add', [
             'page_title' => 'Add New Product',
@@ -385,6 +390,14 @@ class ProductController extends AdminController
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            @set_time_limit(120);
+
+            if (empty($_POST) && empty($_FILES) && !empty($_SERVER['CONTENT_LENGTH']) && (int)$_SERVER['CONTENT_LENGTH'] > 0) {
+                set_flash('error', 'Upload size exceeded the server post_max_size limit. Please retry with smaller images.');
+                $this->redirect("admin/edit-product?id={$id}");
+                return;
+            }
+
             if (!verify_csrf_token()) {
                 set_flash('error', 'Security token expired or invalid request. Please try again.');
                 $this->redirect("admin/edit-product?id={$id}");
@@ -627,6 +640,7 @@ class ProductController extends AdminController
                 'status' => trim($_POST['status'] ?? $product['status']),
                 'description' => trim($_POST['description'] ?? $product['long_desc']),
                 'short_desc' => trim($_POST['short_desc'] ?? $product['short_desc']),
+                'specifications_content' => trim($_POST['specifications_content'] ?? ($product['specifications_content'] ?? '')),
                 'related_posts_content' => trim($_POST['related_posts_content'] ?? ($product['related_posts_content'] ?? '')),
                 'tags' => trim($_POST['tags'] ?? $product['tags']),
                 'featured_image' => $featuredImage,
@@ -718,14 +732,11 @@ class ProductController extends AdminController
             if (!empty($optionNames)) {
                 $data['option_names'] = json_encode(array_values($optionNames));
             }
+            $data['faqs'] = (!empty($_POST['faqs']) && is_array($_POST['faqs'])) ? $_POST['faqs'] : [];
 
-            $updated = Product::update($id, $data);
+            $updated = Product::update($id, $data, $product);
 
             if ($updated) {
-                // Save FAQs
-                $faqs = (!empty($_POST['faqs']) && is_array($_POST['faqs'])) ? $_POST['faqs'] : [];
-                Product::saveFaqs($id, $faqs);
-
                 set_flash('success', "Product '{$title}' updated successfully.");
                 $this->redirect('admin/products');
             } else {
@@ -734,8 +745,8 @@ class ProductController extends AdminController
             }
         }
 
-        $collections = Collection::all();
-        $brands = Brand::all();
+        $collections = Collection::allForSelect();
+        $brands = Brand::allForSelect();
         $images = Product::getRawImages($id);
         if (empty($images) && !empty($product['featured_image']) && $product['featured_image'] !== 'assets/images/vape-image.webp' && $product['featured_image'] !== 'assets/images/no-image.svg') {
             $images = [['image_url' => $product['featured_image']]];
@@ -744,7 +755,7 @@ class ProductController extends AdminController
         $specData = Product::getRawSpecifications($id);
         $faqs = Product::getFaqs($id, $product);
         $selectedCollectionIds = Product::getCollectionIds($id);
-        $allProducts = Product::all();
+        $allProducts = Product::allForPicker($id);
 
         $this->render('admin.products.edit', [
             'page_title' => 'Edit Product: ' . $product['title'],
@@ -766,10 +777,30 @@ class ProductController extends AdminController
     }
 
     /**
-     * AJAX endpoint to immediately upload a variant image and return its URL
+     * Lightweight session keep-alive & CSRF token refresh endpoint for long product forms
+     */
+    public function keepAlive()
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate');
+        echo json_encode([
+            'ok' => true,
+            'csrf_token' => csrf_token(),
+            'ts' => time()
+        ]);
+        exit;
+    }
+
+    /**
+     * AJAX endpoint to immediately upload a product or variant image and return its URL
      */
     public function uploadVariantImage()
     {
+        // Release session lock immediately so multiple image uploads run in parallel without queuing
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            @session_write_close();
+        }
+
         header('Content-Type: application/json; charset=utf-8');
         header('Access-Control-Allow-Origin: *');
         header('Access-Control-Allow-Methods: POST, OPTIONS');

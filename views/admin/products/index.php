@@ -127,7 +127,7 @@ include dirname(__DIR__) . '/includes/header.php';
               <tr>
                 <td>
                   <div class="table-product-cell">
-                    <img src="<?= e($imgSrc) ?>" alt="<?= e($p['title']) ?>" class="table-product-thumb" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';">
+                    <img src="<?= e($imgSrc) ?>" alt="<?= e($p['title']) ?>" loading="lazy" decoding="async" class="table-product-thumb" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';">
                     <div class="table-product-info">
                       <span class="table-product-title"><?= e($p['title']) ?></span>
                       <span class="table-product-meta"><?= e($p['brand'] ?? 'Infinity Vape') ?> &bull; SKU: <?= e($p['sku'] ?? 'IVS-PROD') ?></span>
