@@ -8,5 +8,5 @@ return [
     'env' => env('APP_ENV', 'local'),
     'debug' => (bool) env('APP_DEBUG', true),
     'url' => env('APP_URL', 'http://localhost/vapefinalwebsite'),
-    'timezone' => 'America/New_York',
+    'timezone' => env('APP_TIMEZONE', 'Asia/Karachi'),
 ];

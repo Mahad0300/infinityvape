@@ -12,6 +12,7 @@ class App
 
     public function run()
     {
+        @date_default_timezone_set(config('app.timezone', 'Asia/Karachi'));
         session_init();
         $uri = $this->resolveUri();
 
