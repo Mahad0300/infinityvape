@@ -18,6 +18,14 @@ class Database
 
         try {
             $this->pdo = new PDO($dsn, $config['username'], $config['password'], $config['options'] ?? []);
+            // Sync MySQL session time_zone (NOW(), CURRENT_TIMESTAMP, created_at/updated_at) with APP_TIMEZONE
+            $tzName = config('app.timezone', 'Asia/Karachi');
+            try {
+                $dt = new \DateTime('now', new \DateTimeZone($tzName));
+                $this->pdo->exec("SET time_zone = " . $this->pdo->quote($dt->format('P')));
+            } catch (\Throwable $tzEx) {
+                $this->pdo->exec("SET time_zone = '+05:00'");
+            }
         } catch (PDOException $e) {
             // Log connection error or handle gracefully
             if (config('app.debug')) {
