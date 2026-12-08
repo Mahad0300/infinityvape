@@ -268,6 +268,21 @@ $formatFooterUrl = function($link) {
 
   </footer>
 
+  <!-- Hardcoded FDA & Nixodine Disclaimer Section -->
+  <section class="footer-disclaimer-section" style="background: #ffffff; color: #374151; padding: 38px 20px 46px; border-top: 1px solid #e5e7eb; text-align: center;">
+    <div class="container" style="max-width: 1120px; margin: 0 auto;">
+      <h2 style="font-size: 22px; font-weight: 700; color: #111827; margin: 0 0 14px; letter-spacing: -0.2px;">FDA: Disclaimer</h2>
+      <p style="font-size: 14px; line-height: 1.75; color: #1f2937; margin: 0 0 22px;">
+        The statements made regarding these products have not been evaluated by the Food and Drug Administration. The efficacy of these products and the testimonials made have not been confirmed by FDA- approved research. These products are not intended to diagnose, treat, cure or prevent any disease. All information presented here is not meant as a substitute for or alternative to information from health care practitioners. Please consult your healthcare professional about potential interactions or other possible complications before using any product. The Federal Food, Drug, and Cosmetic Act requires this notice. Infinity Vape Shop shall not be held liable for the medical claims made by customer testimonials.These statements have not been evaluated by the Food and Drug Administration. These products are not intended to diagnose, treat, cure or prevent any disease or ailment. Infinity Vape Shop assumes no responsibility for the improper use of these products. We recommend consulting with a qualified medical doctor or physician when preparing a treatment plan for any and all diseases or ailments. Infinity Vape Shop does not make any health claims about our products and recommend consulting with a qualified medical doctor or physician prior to consuming our products or preparing a treatment plan. It is especially important for those who are pregnant, nursing, chronically ill, elderly or under the age of (21+) to discuss the use of these products with a physician prior to consuming. You must be (21+) years or older to visit this website and/or purchase Infinity Vape Shop products. The information on our website is intended to provide general information regarding our products and is not to be construed as medical advice or instruction. All products ship in accordance with the PACT Act.
+      </p>
+
+      <h3 style="font-size: 22px; font-weight: 700; color: #111827; margin: 0 0 12px; letter-spacing: 0.5px; text-transform: uppercase;">NIXODINE DISCLAIMER</h3>
+      <p style="font-size: 14px; line-height: 1.75; color: #1f2937; margin: 0;">
+        Nixodine is for use by adult (21+) vapor consumers. Underage sale is prohibited. Not Intended for use by minors or pregnant women. Keep out of reach of children and pets. Nixodine is not intended for use in the diagnosis, cure, mitigation, treatment, or prevention of disease. It is intended only as a satisfying alternative for adult vapor consumers. This is a finished product and should not be mixed with nicotine containing e-liquid. *Warning: Nixodine Could Be Habit Forming*
+      </p>
+    </div>
+  </section>
+
   <!-- Global Slide-Out Cart Drawer Component -->
   <?php include __DIR__ . '/cart-drawer.php'; ?>
 
