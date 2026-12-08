@@ -12,10 +12,10 @@ class HomeController extends Controller
 {
     public function index()
     {
-        // Show Coming Soon countdown ONLY on the root homepage until 11 Dec night 12:00 AM (Saturday Dec 12, 2026 00:00:00)
-        // Once this time passes, the full storefront homepage loads automatically.
+        // Set $showCountdown = true when you want to show the Coming Soon countdown on root homepage
+        $showCountdown = true;
         $launchTimestamp = strtotime('2026-12-12 00:00:00');
-        if (time() < $launchTimestamp) {
+        if ($showCountdown && time() < $launchTimestamp) {
             $this->render('front.home.countdown', [
                 'launch_timestamp' => $launchTimestamp
             ]);
