@@ -128,7 +128,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="container">
     
     <!-- Section Header with Title & Navigation Controls -->
-    <div class="products-section-header">
+    <div class="products-section-header home-centered-header">
       <div class="products-header-left">
         <h2 class="products-section-title">New Arrivals</h2>
       </div>
@@ -225,7 +225,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="container">
     
     <!-- Section Header with Title & Navigation Controls -->
-    <div class="products-section-header">
+    <div class="products-section-header home-centered-header">
       <div class="products-header-left">
         <h2 class="products-section-title">Best Selling</h2>
       </div>
@@ -501,7 +501,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="container">
     
     <!-- Section Header with Title & Navigation Controls -->
-    <div class="products-section-header">
+    <div class="products-section-header home-centered-header">
       <div class="products-header-left">
         <h2 class="products-section-title">E-Liquids</h2>
       </div>
@@ -617,7 +617,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="container">
     
     <!-- Section Header with Title & Navigation Controls -->
-    <div class="products-section-header">
+    <div class="products-section-header home-centered-header">
       <div class="products-header-left">
         <h2 class="products-section-title">Disposable Vapes</h2>
       </div>
@@ -742,7 +742,7 @@ include dirname(__DIR__) . '/includes/header.php';
   <div class="container">
     
     <!-- Section Header with Title & Navigation Controls -->
-    <div class="products-section-header">
+    <div class="products-section-header home-centered-header">
       <div class="products-header-left">
         <h2 class="products-section-title">Nicotine Pouches</h2>
       </div>
@@ -1103,7 +1103,7 @@ $rewardsCards = [
   <div class="container">
     
     <!-- Section Header with Title & Navigation Controls -->
-    <div class="products-section-header">
+    <div class="products-section-header home-centered-header">
       <div class="products-header-left">
         <h2 class="products-section-title">From Our Blog</h2>
       </div>
