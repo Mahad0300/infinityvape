@@ -3,6 +3,59 @@
 $page_title = 'Infinity Vape Shop | Every Flavor. In Stock.';
 $page_js = 'home';
 
+$page_schema = <<<'SCHEMA'
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://infinityvapeshop.com/#organization",
+      "name": "Infinity Vape Shop",
+      "url": "https://infinityvapeshop.com/",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://infinityvapeshop.com/infinityvapeshoplogo.jpg"
+      },
+      "description": "Infinity Vape Shop is an online store offering disposable vapes, e-liquids, nicotine pouches, vape kits, and vaping accessories.",
+      "sameAs": [
+        "https://www.facebook.com/infinityvapeshopusa/",
+        "https://www.instagram.com/infinityvape.shop/",
+        "https://www.pinterest.com/infinityvapeshop/",
+        "https://youtube.com/@infinityvapeshop",
+        "https://x.com/infinityvapes"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://infinityvapeshop.com/#website",
+      "name": "Infinity Vape Shop",
+      "url": "https://infinityvapeshop.com/",
+      "description": "Infinity Vape Shop online store.",
+      "publisher": {
+        "@id": "https://infinityvapeshop.com/#organization"
+      },
+      "inLanguage": "en-US"
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://infinityvapeshop.com/#webpage",
+      "url": "https://infinityvapeshop.com/",
+      "name": "Infinity Vape Shop",
+      "description": "Explore disposable vapes, e-liquids, nicotine pouches, vape kits, and accessories at Infinity Vape Shop.",
+      "isPartOf": {
+        "@id": "https://infinityvapeshop.com/#website"
+      },
+      "about": {
+        "@id": "https://infinityvapeshop.com/#organization"
+      },
+      "inLanguage": "en-US"
+    }
+  ]
+}
+</script>
+SCHEMA;
+
 include dirname(__DIR__) . '/includes/header.php';
 ?>
 
@@ -16,7 +69,7 @@ include dirname(__DIR__) . '/includes/header.php';
       <!-- Left: Large Main Featured Banner -->
       <div class="hero-bento-card hero-bento-main">
         <img
-          src="<?= url('assets/images/new-arrival-banner.webp') ?>"
+          src="<?= url('assets/images/new-arrival-banners.webp') ?>"
           alt="New Arrivals - Infinity Vape Shop"
           class="hero-bento-bg"
           onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
@@ -55,15 +108,21 @@ include dirname(__DIR__) . '/includes/header.php';
         </div>
 
         <!-- Bottom Right Card -->
+        <?php
+        $vapeKitsCol = class_exists('\App\Models\Collection')
+          ? (\App\Models\Collection::findBySlug('vape-kits') ?: \App\Models\Collection::findBySlug('kits'))
+          : null;
+        $vapeKitsHref = $vapeKitsCol ? \App\Models\Collection::getUrl($vapeKitsCol) : url('vape-kits');
+        ?>
         <div class="hero-bento-card hero-bento-side">
           <img
-            src="<?= url('assets/images/disposables-banner.webp') ?>"
-            alt="Disposables-Vapes - Infinity Vape Shop"
+            src="<?= url('assets/images/vape-kit-banners.webp') ?>"
+            alt="Vape Kit - Infinity Vape Shop"
             class="hero-bento-bg"
             onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
           >
           <div class="hero-bento-overlay">
-            <a href="<?= url('disposable-vapes') ?>" class="hero-bento-btn">
+            <a href="<?= htmlspecialchars($vapeKitsHref) ?>" class="hero-bento-btn">
               <span>Shop Now</span>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
