@@ -4479,12 +4479,12 @@ ol {
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #64748b;
+  color: var(--color-accent-orange);
   transition: var(--transition-fast);
 }
 
 .product-brand-tag a:hover {
-  color: var(--color-accent-orange);
+  color:var(--color-primary-navy);
 }
 
 .product-details-title {
@@ -5091,15 +5091,19 @@ ol {
   margin-bottom: 14px;
 }
 
-.tab-description-content a {
-  color: var(--color-primary-navy);
+.tab-description-content a,
+.tab-related-posts-content a,
+.product-short-desc a {
+  color: #077cfc;
   text-decoration: underline;
   font-weight: 600;
-  transition: var(--transition-fast);
+  transition: color 0.2s ease;
 }
 
-.tab-description-content a:hover {
-  color: var(--color-accent-orange);
+.tab-description-content a:hover,
+.tab-related-posts-content a:hover,
+.product-short-desc a:hover {
+  color: #fa5a1e;
 }
 
 .tab-specs-bullet-list {
@@ -5229,9 +5233,14 @@ ol {
 }
 
 .tab-specs-rich-content a {
-  color: var(--color-accent-orange);
+  color: #077cfc;
   text-decoration: underline;
   font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.tab-specs-rich-content a:hover {
+  color: #fa5a1e;
 }
 
 @media (max-width: 640px) {
@@ -7084,12 +7093,12 @@ ol {
 }
 
 .category-faqs-list {
-  border-top: 1px solid #edf2f7;
+  border-top: 1px solid #dbdbdb;
   width: 100%;
 }
 
 .category-faq-item {
-  border-bottom: 1px solid #edf2f7;
+  border-bottom: 1px solid #dbdbdb;
   transition: background-color 0.15s ease;
 }
 
@@ -14753,4 +14762,62 @@ body.cart-drawer-open {
   .site-header-main.is-search-open .header-search-wrapper {
     display: block;
   }
+}
+
+/* Centered Homepage Showcase Headings (New Arrivals, Best Selling, E-Liquids, Disposables, Pouches, Blog) */
+.products-section-header.home-centered-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+}
+
+.products-section-header.home-centered-header .products-header-left {
+  grid-column: 2;
+  align-items: center;
+  text-align: center;
+}
+
+.products-section-header.home-centered-header .products-section-title {
+  text-align: center;
+}
+
+.products-section-header.home-centered-header .products-header-right {
+  grid-column: 3;
+  justify-self: end;
+}
+
+@media (max-width: 767px) {
+  .products-section-header.home-centered-header {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 10px;
+  }
+
+  .products-section-header.home-centered-header .products-header-left {
+    grid-column: 1;
+  }
+
+  .products-section-header.home-centered-header .products-header-right {
+    grid-column: 1;
+    justify-self: center;
+  }
+}
+
+/* Product Content Links (Description, More Info, Related Posts, Short Desc) */
+.product-tabs-content .tab-description-content a,
+.product-tabs-content .tab-specs-rich-content a,
+.product-tabs-content .tab-related-posts-content a,
+.product-short-desc a {
+  color: #077cfc !important;
+  text-decoration: underline;
+  font-weight: 600;
+  transition: color 0.2s ease;
+}
+
+.product-tabs-content .tab-description-content a:hover,
+.product-tabs-content .tab-specs-rich-content a:hover,
+.product-tabs-content .tab-related-posts-content a:hover,
+.product-short-desc a:hover {
+  color: #fa5a1e !important;
 }
