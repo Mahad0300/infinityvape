@@ -203,29 +203,27 @@ include dirname(__DIR__) . '/includes/header.php';
         </div>
 
         <!-- ==============================================
-             SOCIAL SHARE BUTTONS
+             SOCIAL PROFILE LINKS (Matches Footer Social Icons)
              ============================================== -->
-        <div class="blog-article-share-bar">
-          <a href="https://www.facebook.com/sharer/sharer.php?u=<?= urlencode(url(urlencode($postSlug))) ?>" target="_blank" rel="noopener noreferrer" class="btn-social-share share-fb" aria-label="Share on Facebook">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/>
-            </svg>
-            <span>Share on Facebook</span>
-          </a>
-
-          <a href="https://twitter.com/intent/tweet?url=<?= urlencode(url(urlencode($postSlug))) ?>&text=<?= urlencode($postTitle) ?>" target="_blank" rel="noopener noreferrer" class="btn-social-share share-x" aria-label="Share on X">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor">
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
-            </svg>
-            <span>Share on X</span>
-          </a>
-
-          <a href="https://pinterest.com/pin/create/button/?url=<?= urlencode(url(urlencode($postSlug))) ?>&description=<?= urlencode($postTitle) ?>" target="_blank" rel="noopener noreferrer" class="btn-social-share share-pinterest" aria-label="Share on Pinterest">
-            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-              <path d="M12 0a12 12 0 0 0-4.37 23.18c-.05-.98-.1-2.48.02-3.55l1.04-4.42s-.26-.52-.26-1.3c0-1.22.7-2.13 1.59-2.13.75 0 1.11.56 1.11 1.24 0 .76-.48 1.89-.73 2.94-.21.88.44 1.6 1.3 1.6 1.57 0 2.78-1.65 2.78-4.04 0-2.11-1.52-3.59-3.69-3.59-2.51 0-3.99 1.89-3.99 3.84 0 .76.29 1.58.66 2.02.07.09.08.17.06.26l-.25 1.02c-.04.16-.14.2-.32.12-1.18-.55-1.92-2.27-1.92-3.65 0-2.98 2.16-5.71 6.24-5.71 3.28 0 5.82 2.34 5.82 5.46 0 3.26-2.05 5.88-4.9 5.88-.96 0-1.86-.5-2.17-1.09l-.59 2.26c-.22.84-.8 1.89-1.2 2.52A12 12 0 1 0 12 0z"/>
-            </svg>
-            <span>Share on Pinterest</span>
-          </a>
+        <div class="blog-article-share-bar blog-social-follow-bar">
+          <span class="blog-social-label">Follow us:</span>
+          <div class="blog-social-icons-row">
+            <a href="https://www.instagram.com/infinityvape.shop/" target="_blank" rel="noopener noreferrer" class="blog-social-icon-btn" aria-label="Instagram" title="Instagram">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+            </a>
+            <a href="https://www.pinterest.com/infinityvapeshop/" target="_blank" rel="noopener noreferrer" class="blog-social-icon-btn" aria-label="Pinterest" title="Pinterest">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M12 0a12 12 0 0 0-4.37 23.18c-.05-.98-.1-2.48.02-3.55l1.04-4.42s-.26-.52-.26-1.3c0-1.22.7-2.13 1.59-2.13.75 0 1.11.56 1.11 1.24 0 .76-.48 1.89-.73 2.94-.21.88.44 1.6 1.3 1.6 1.57 0 2.78-1.65 2.78-4.04 0-2.11-1.52-3.59-3.69-3.59-2.51 0-3.99 1.89-3.99 3.84 0 .76.29 1.58.66 2.02.07.09.08.17.06.26l-.25 1.02c-.04.16-.14.2-.32.12-1.18-.55-1.92-2.27-1.92-3.65 0-2.98 2.16-5.71 6.24-5.71 3.28 0 5.82 2.34 5.82 5.46 0 3.26-2.05 5.88-4.9 5.88-.96 0-1.86-.5-2.17-1.09l-.59 2.26c-.22.84-.8 1.89-1.2 2.52A12 12 0 1 0 12 0z"></path></svg>
+            </a>
+            <a href="https://x.com/infinityvapes" target="_blank" rel="noopener noreferrer" class="blog-social-icon-btn" aria-label="X" title="X">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>
+            </a>
+            <a href="https://youtube.com/@infinityvapeshop" target="_blank" rel="noopener noreferrer" class="blog-social-icon-btn" aria-label="YouTube" title="YouTube">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33zM9.75 15.02V8.48l5.75 3.27-5.75 3.27z"></path></svg>
+            </a>
+            <a href="https://www.facebook.com/infinityvapeshopusa/" target="_blank" rel="noopener noreferrer" class="blog-social-icon-btn" aria-label="Facebook" title="Facebook">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg>
+            </a>
+          </div>
         </div>
 
       </article>
