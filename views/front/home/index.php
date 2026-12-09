@@ -102,7 +102,7 @@ include dirname(__DIR__) . '/includes/header.php';
     
     <!-- Section Header -->
     <div class="section-header">
-      <h2 class="section-title">Browse Our Vape Categories</h2>
+      <h1 class="section-title">Browse Our Vape Categories</h1>
     </div>
 
     <!-- Category Cards Grid -->
@@ -965,7 +965,7 @@ $featuredReviews = [
 ];
 $starSvg = '<svg class="review-star-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.75l3.09 6.26 6.91 1-5 4.87 1.18 6.88L12 17.52l-6.18 3.24 1.18-6.88-5-4.87 6.91-1L12 1.75z"/></svg>';
 ?>
-<section class="home-reviews-section" id="customer-reviews">
+<section class="home-reviews-section display-none" id="customer-reviews">
   <div class="container">
     <div class="home-reviews-inner">
 

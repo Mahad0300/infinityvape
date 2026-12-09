@@ -2693,6 +2693,7 @@ ol {
    16B. HOME CUSTOMER REVIEWS / TRUST SECTION (TRUSTPILOT STYLE)
    ----------------------------------------------------------------------- */
 .home-reviews-section {
+  display: none;
   padding: 24px 0 50px;
   background-color: transparent;
 }
@@ -14874,11 +14875,20 @@ body.cart-drawer-open {
   }
 }
 
-/* Product Content Links (Description, More Info, Related Posts, Short Desc) */
+/* Product & Blog Content Links (Description, More Info, Related Posts, Short Desc, Blog Prose) */
 .product-tabs-content .tab-description-content a,
 .product-tabs-content .tab-specs-rich-content a,
 .product-tabs-content .tab-related-posts-content a,
-.product-short-desc a {
+.product-short-desc a,
+.blog-article-prose > a,
+.blog-article-prose p a,
+.blog-article-prose li a,
+.blog-article-prose td a,
+.blog-article-prose th a,
+.blog-article-prose blockquote a,
+.blog-article-prose h2:not(.compact-title-text) a,
+.blog-article-prose h3:not(.compact-title-text) a,
+.blog-article-prose h4:not(.compact-title-text) a {
   color: #077cfc !important;
   text-decoration: underline;
   font-weight: 600;
@@ -14888,7 +14898,16 @@ body.cart-drawer-open {
 .product-tabs-content .tab-description-content a:hover,
 .product-tabs-content .tab-specs-rich-content a:hover,
 .product-tabs-content .tab-related-posts-content a:hover,
-.product-short-desc a:hover {
+.product-short-desc a:hover,
+.blog-article-prose > a:hover,
+.blog-article-prose p a:hover,
+.blog-article-prose li a:hover,
+.blog-article-prose td a:hover,
+.blog-article-prose th a:hover,
+.blog-article-prose blockquote a:hover,
+.blog-article-prose h2:not(.compact-title-text) a:hover,
+.blog-article-prose h3:not(.compact-title-text) a:hover,
+.blog-article-prose h4:not(.compact-title-text) a:hover {
   color: #fa5a1e !important;
 }
 
@@ -15342,5 +15361,40 @@ body.cart-drawer-open {
   .hero-mobile-dot.is-active {
     width: 22px;
     background: #082142;
+  }
+
+  /* Top Selling Brands: Show exactly 4 boxes (2x2 grid) on <= 640px */
+  .top-selling-brands-section .top-brands-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .top-selling-brands-section .top-brand-card {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    min-height: 150px;
+    padding: 18px 12px 16px;
+    border-radius: 14px;
+  }
+
+  .top-selling-brands-section .top-brand-card:nth-child(n+5) {
+    display: none;
+  }
+
+  .top-selling-brands-section .top-brand-logo-wrap {
+    height: 76px;
+  }
+
+  .top-selling-brands-section .top-brand-logo {
+    max-width: 120px;
+    max-height: 60px;
+  }
+
+  .top-selling-brands-section .top-brand-name {
+    margin-top: 10px;
+    font-size: 13px;
   }
 }
