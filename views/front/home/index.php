@@ -76,6 +76,21 @@ include dirname(__DIR__) . '/includes/header.php';
       </div>
 
     </div>
+
+    <!-- Mobile Hero Slider Controls (Visible only <= 640px) -->
+    <div class="hero-mobile-controls" id="heroMobileControls" aria-label="Hero banner slider controls">
+      <button type="button" class="hero-mobile-arrow prev" id="heroMobilePrev" aria-label="Previous banner">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
+      <div class="hero-mobile-dots" id="heroMobileDots">
+        <button type="button" class="hero-mobile-dot is-active" data-slide="0" aria-label="Slide 1"></button>
+        <button type="button" class="hero-mobile-dot" data-slide="1" aria-label="Slide 2"></button>
+        <button type="button" class="hero-mobile-dot" data-slide="2" aria-label="Slide 3"></button>
+      </div>
+      <button type="button" class="hero-mobile-arrow next" id="heroMobileNext" aria-label="Next banner">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
+    </div>
   </div>
 </section>
 
@@ -340,7 +355,7 @@ include dirname(__DIR__) . '/includes/header.php';
           </div>
           <div class="feature-text">
             <h4 class="feature-title">Fast Shipping</h4>
-            <p class="feature-desc">We ship same day</p>
+            <p class="feature-desc">We ship fastest delivery</p>
           </div>
         </div>
 

@@ -15239,3 +15239,108 @@ body.cart-drawer-open {
     font-size: 8px;
   }
 }
+
+/* ==========================================================================
+   MOBILE HERO BENTO SLIDER (<= 640px)
+   ========================================================================== */
+.hero-mobile-controls {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .hero-bento-section {
+    padding: 12px 0 18px;
+  }
+
+  .hero-bento-grid {
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    border-radius: 14px;
+  }
+
+  .hero-bento-grid::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hero-bento-side-col {
+    display: contents;
+  }
+
+  .hero-bento-grid .hero-bento-card,
+  .hero-bento-grid .hero-bento-main,
+  .hero-bento-grid .hero-bento-side {
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 100%;
+    height: auto;
+    aspect-ratio: 2 / 1;
+    scroll-snap-align: start;
+    border-radius: 12px;
+  }
+
+  .hero-bento-grid .hero-bento-bg {
+    object-fit: fill;
+  }
+
+  .hero-bento-grid .hero-bento-overlay,
+  .hero-bento-side .hero-bento-overlay {
+    padding: 10px 12px;
+  }
+
+  .hero-bento-btn {
+    font-size: 11px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    gap: 5px;
+  }
+
+  .hero-mobile-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 12px;
+  }
+
+  .hero-mobile-arrow {
+    width: 25px;
+    height: 25px;
+    border-radius: 50%;
+    border: 1px solid #d1d5db;
+    background: #ffffff;
+    color: #082142;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .hero-mobile-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .hero-mobile-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    border: none;
+    background: #cbd5e1;
+    padding: 0;
+    cursor: pointer;
+    transition: width 0.2s ease, background-color 0.2s ease;
+  }
+
+  .hero-mobile-dot.is-active {
+    width: 22px;
+    background: #082142;
+  }
+}

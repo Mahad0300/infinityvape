@@ -270,6 +270,7 @@ include dirname(__DIR__) . '/includes/header.php';
         </p>
         <p>
           <strong>Email:</strong> <a href="mailto:support@infinityvapeshop.com">support@infinityvapeshop.com</a><br>
+          <strong>Phone:</strong> <a href="tel:+19717542825">+1-971-754-2825</a><br>
           Please send all correspondence to: <a href="mailto:support@infinityvapeshop.com">support@infinityvapeshop.com</a>
         </p>
 

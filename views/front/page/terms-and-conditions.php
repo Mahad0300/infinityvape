@@ -192,7 +192,8 @@ include dirname(__DIR__) . '/includes/header.php';
           Questions about these Terms? Reach out:
         </p>
         <p>
-          <strong>Email:</strong> <a href="mailto:support@infinityvapeshop.com">support@infinityvapeshop.com</a>
+          <strong>Email:</strong> <a href="mailto:support@infinityvapeshop.com">support@infinityvapeshop.com</a><br>
+          <strong>Phone:</strong> <a href="tel:+19717542825">+1-971-754-2825</a>
         </p>
 
       </div>

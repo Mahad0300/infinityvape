@@ -58,8 +58,8 @@ if (empty($parentCategoryName)) {
   $parentCategorySlug = $categorySlug;
 }
 
-$parentCategoryUrl = class_exists('\App\Models\Collection') 
-  ? \App\Models\Collection::getUrl($parentCategorySlug) 
+$parentCategoryUrl = class_exists('\App\Models\Collection')
+  ? \App\Models\Collection::getUrl($parentCategorySlug)
   : url('collection/' . urlencode($parentCategorySlug));
 $sku = !empty($product['sku']) ? $product['sku'] : ('SKU-' . ($product['id'] ?? '100'));
 $stockStatus = !empty($product['stock_status']) ? ucfirst(str_replace('_', ' ', $product['stock_status'])) : (!empty($product['status']) ? ucfirst($product['status']) : 'In Stock');
@@ -142,7 +142,7 @@ include dirname(__DIR__) . '/includes/header.php';
           }
           if (empty($galleryList)) {
             $galleryList[] = !empty($product['featured_image']) && $product['featured_image'] !== 'assets/images/vape-image.webp'
-              ? $product['featured_image'] 
+              ? $product['featured_image']
               : (!empty($product['img']) && $product['img'] !== 'assets/images/vape-image.webp' ? $product['img'] : 'assets/images/no-image.svg');
           }
           $mainImgSrc = $galleryList[0];
@@ -430,7 +430,7 @@ include dirname(__DIR__) . '/includes/header.php';
               ?>
             <option 
               value="<?= htmlspecialchars($variant['variant_name']) ?>" 
-              data-variant-id="<?= (int)$variant['id'] ?>"
+              data-variant-id="<?= (int) $variant['id'] ?>"
               data-price="<?= number_format($vPrice, 2, '.', '') ?>"
               data-compare-price="<?= $vCompare ? number_format($vCompare, 2, '.', '') : '' ?>"
               data-sku="<?= htmlspecialchars($vSku) ?>"
@@ -445,7 +445,7 @@ include dirname(__DIR__) . '/includes/header.php';
 
           <!-- Store JSON data for instant client-side switching -->
           <?php
-          $jsonVariants = array_map(function($var) use ($comparePrice) {
+          $jsonVariants = array_map(function ($var) use ($comparePrice) {
             if (!isset($var['compare_price']) || $var['compare_price'] === null || $var['compare_price'] === '') {
               $var['compare_price'] = $comparePrice > 0 ? $comparePrice : null;
             }
@@ -559,8 +559,8 @@ include dirname(__DIR__) . '/includes/header.php';
             type="button" 
             class="btn-product-add-cart <?= $isOutOfStock ? 'is-disabled' : '' ?>" 
             id="btnProductAddToCart"
-            data-product-id="<?= (int)$product['id'] ?>"
-            data-variant-id="<?= !empty($defaultVariant['id']) ? (int)$defaultVariant['id'] : '' ?>"
+            data-product-id="<?= (int) $product['id'] ?>"
+            data-variant-id="<?= !empty($defaultVariant['id']) ? (int) $defaultVariant['id'] : '' ?>"
             <?= $isOutOfStock ? 'disabled' : '' ?>
           >
             <?= $isOutOfStock ? 'Out of Stock' : 'Add to cart' ?>
@@ -572,8 +572,8 @@ include dirname(__DIR__) . '/includes/header.php';
           type="button" 
           class="btn-product-buy-now <?= $isOutOfStock ? 'is-disabled' : '' ?>" 
           id="btnProductBuyNow"
-          data-product-id="<?= (int)$product['id'] ?>"
-          data-variant-id="<?= !empty($defaultVariant['id']) ? (int)$defaultVariant['id'] : '' ?>"
+          data-product-id="<?= (int) $product['id'] ?>"
+          data-variant-id="<?= !empty($defaultVariant['id']) ? (int) $defaultVariant['id'] : '' ?>"
           <?= $isOutOfStock ? 'disabled' : '' ?>
         >
           Buy it now
@@ -605,7 +605,7 @@ include dirname(__DIR__) . '/includes/header.php';
             </div>
             <div class="trust-feature-text">
               <span class="trust-feature-title">Fast Shipping</span>
-              <span class="trust-feature-desc">We ship same day</span>
+              <span class="trust-feature-desc">We ship fastest delivery</span>
             </div>
           </div>
 
@@ -651,7 +651,7 @@ include dirname(__DIR__) . '/includes/header.php';
         </div>
 
         <!-- Frequently Bought Together Section (Cross-Sell Bundle) -->
-        <?php 
+        <?php
         $fbtList = $fbtProducts ?? \App\Models\Product::getFrequentlyBoughtProducts($product);
         ?>
         <?php if (!empty($fbtList)): ?>
@@ -661,7 +661,7 @@ include dirname(__DIR__) . '/includes/header.php';
           <div class="fbt-items-grid">
             <?php foreach ($fbtList as $fIdx => $fbt): ?>
               <?php
-              $fbtId = (int)$fbt['id'];
+              $fbtId = (int) $fbt['id'];
               $fbtTitle = $fbt['title'] ?? $fbt['name'] ?? 'Product';
               $fbtSlug = $fbt['slug'] ?? $fbtId;
               $fbtImg = $fbt['img'] ?? 'assets/images/no-image.svg';
@@ -670,10 +670,10 @@ include dirname(__DIR__) . '/includes/header.php';
               $isFbtOutOfStock = !empty($fbt['is_out_of_stock']);
               $defaultVariant = $hasVariants ? ($fbt['first_in_stock_variant'] ?? $fbt['variants'][0]) : null;
               $defaultParts = $defaultVariant ? array_map('trim', explode(' / ', $defaultVariant['variant_name'])) : [];
-              $defaultPrice = $defaultVariant ? (float)($defaultVariant['price'] ?? $fbt['base_price']) : (float)$fbt['base_price'];
-              $isDefaultVarOutOfStock = $hasVariants 
-                  ? ((int)($defaultVariant['stock_quantity'] ?? 0) <= 0) 
-                  : $isFbtOutOfStock;
+              $defaultPrice = $defaultVariant ? (float) ($defaultVariant['price'] ?? $fbt['base_price']) : (float) $fbt['base_price'];
+              $isDefaultVarOutOfStock = $hasVariants
+                ? ((int) ($defaultVariant['stock_quantity'] ?? 0) <= 0)
+                : $isFbtOutOfStock;
               ?>
               <div class="fbt-item-card <?= $isDefaultVarOutOfStock ? 'is-out-of-stock' : '' ?>" 
                    data-product-id="<?= $fbtId ?>" 
@@ -727,7 +727,7 @@ include dirname(__DIR__) . '/includes/header.php';
                   <!-- Options Popover/Card with Custom Dropdowns -->
                   <div class="fbt-options-popover" id="fbt-options-<?= $fbtId ?>" style="display: none;">
                     <?php foreach ($fbtOptions as $optGroup): ?>
-                      <?php 
+                      <?php
                       $currPartVal = $defaultParts[$optGroup['index']] ?? ($optGroup['values'][0] ?? '');
                       ?>
                       <div class="fbt-opt-group" data-opt-index="<?= $optGroup['index'] ?>">
@@ -752,7 +752,7 @@ include dirname(__DIR__) . '/includes/header.php';
                                 foreach ($fbt['variants'] as $fv) {
                                   $fParts = array_map('trim', explode(' / ', $fv['variant_name']));
                                   $partVal = $fParts[$optGroup['index']] ?? ($optGroup['index'] === 0 ? $fv['variant_name'] : '');
-                                  if ($partVal === $val && (int)($fv['stock_quantity'] ?? 0) > 0) {
+                                  if ($partVal === $val && (int) ($fv['stock_quantity'] ?? 0) > 0) {
                                     $valHasStock = true;
                                     break;
                                   }
@@ -1079,7 +1079,7 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
           $relTitle = !empty($rel['title']) ? $rel['title'] : ($rel['name'] ?? 'Vape Device');
           $relUrl = url('product/' . urlencode($relSlug));
           $relImg = !empty($rel['featured_image']) && $rel['featured_image'] !== 'assets/images/vape-image.webp'
-            ? $rel['featured_image'] 
+            ? $rel['featured_image']
             : (!empty($rel['img']) && $rel['img'] !== 'assets/images/vape-image.webp' ? $rel['img'] : 'assets/images/no-image.svg');
           if (!preg_match('~^(https?://|//|#)~i', $relImg)) {
             $relImg = url($relImg);
@@ -1089,11 +1089,11 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
           $relHasDiscount = ($relCompPrice > $relBasePrice);
           $relDiscPct = $relHasDiscount ? round((($relCompPrice - $relBasePrice) / $relCompPrice) * 100) : 0;
           $relBrandName = !empty($rel['brand']) ? $rel['brand'] : (!empty($rel['brand_name']) ? $rel['brand_name'] : '');
-          $relRevCount  = isset($rel['reviews_count']) ? (int) $rel['reviews_count'] : 0;
-          $relRating    = !empty($rel['rating_avg']) ? (int) round($rel['rating_avg']) : ($relRevCount > 0 ? 5 : 0);
-          $relStars     = ($relRevCount > 0)
-              ? (str_repeat('★', $relRating) . str_repeat('☆', max(0, 5 - $relRating)))
-              : '☆☆☆☆☆';
+          $relRevCount = isset($rel['reviews_count']) ? (int) $rel['reviews_count'] : 0;
+          $relRating = !empty($rel['rating_avg']) ? (int) round($rel['rating_avg']) : ($relRevCount > 0 ? 5 : 0);
+          $relStars = ($relRevCount > 0)
+            ? (str_repeat('★', $relRating) . str_repeat('☆', max(0, 5 - $relRating)))
+            : '☆☆☆☆☆';
           ?>
         <div class="product-card">
           <div class="product-card-media">

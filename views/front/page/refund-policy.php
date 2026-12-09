@@ -4,75 +4,75 @@ $meta_description = 'Read Infinity Vape Shop Refund Policy for details on 14-day
 $active_page = 'refund-policy';
 
 $page_schema = <<<'SCHEMA'
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebPage",
-      "@id": "https://infinityvapeshop.com/page/refund-policy#webpage",
-      "url": "https://infinityvapeshop.com/page/refund-policy",
-      "name": "Refund Policy | Infinity Vape Shop",
-      "description": "Read Infinity Vape Shop Refund Policy for details on 14-day returns, damaged or wrong items, eligible products, refunds, and return steps.",
-      "isPartOf": {
-        "@id": "https://infinityvapeshop.com/#website"
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://infinityvapeshop.com/page/refund-policy#webpage",
+        "url": "https://infinityvapeshop.com/page/refund-policy",
+        "name": "Refund Policy | Infinity Vape Shop",
+        "description": "Read Infinity Vape Shop Refund Policy for details on 14-day returns, damaged or wrong items, eligible products, refunds, and return steps.",
+        "isPartOf": {
+          "@id": "https://infinityvapeshop.com/#website"
+        },
+        "about": {
+          "@id": "https://infinityvapeshop.com/#organization"
+        },
+        "publisher": {
+          "@id": "https://infinityvapeshop.com/#organization"
+        },
+        "inLanguage": "en-US"
       },
-      "about": {
-        "@id": "https://infinityvapeshop.com/#organization"
+      {
+        "@type": "WebSite",
+        "@id": "https://infinityvapeshop.com/#website",
+        "url": "https://infinityvapeshop.com/",
+        "name": "Infinity Vape Shop",
+        "publisher": {
+          "@id": "https://infinityvapeshop.com/#organization"
+        },
+        "inLanguage": "en-US"
       },
-      "publisher": {
-        "@id": "https://infinityvapeshop.com/#organization"
-      },
-      "inLanguage": "en-US"
-    },
-    {
-      "@type": "WebSite",
-      "@id": "https://infinityvapeshop.com/#website",
-      "url": "https://infinityvapeshop.com/",
-      "name": "Infinity Vape Shop",
-      "publisher": {
-        "@id": "https://infinityvapeshop.com/#organization"
-      },
-      "inLanguage": "en-US"
-    },
-    {
-      "@type": "Organization",
-      "@id": "https://infinityvapeshop.com/#organization",
-      "name": "Infinity Vape Shop",
-      "url": "https://infinityvapeshop.com/",
-      "email": "support@infinityvapeshop.com",
-      "telephone": "+1-971-754-2825",
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer support",
+      {
+        "@type": "Organization",
+        "@id": "https://infinityvapeshop.com/#organization",
+        "name": "Infinity Vape Shop",
+        "url": "https://infinityvapeshop.com/",
         "email": "support@infinityvapeshop.com",
         "telephone": "+1-971-754-2825",
-        "areaServed": "US",
-        "availableLanguage": "English"
-      },
-      "hasMerchantReturnPolicy": {
-        "@type": "MerchantReturnPolicy",
-        "@id": "https://infinityvapeshop.com/page/refund-policy#return-policy",
-        "merchantReturnLink": "https://infinityvapeshop.com/page/refund-policy",
-        "applicableCountry": "US",
-        "returnPolicyCountry": "US",
-        "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-        "merchantReturnDays": 14,
-        "returnMethod": "https://schema.org/ReturnByMail",
-        "itemCondition": [
-          "https://schema.org/NewCondition",
-          "https://schema.org/DamagedCondition"
-        ],
-        "refundType": [
-          "https://schema.org/FullRefund",
-          "https://schema.org/StoreCreditRefund"
-        ]
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "contactType": "customer support",
+          "email": "support@infinityvapeshop.com",
+          "telephone": "+1-971-754-2825",
+          "areaServed": "US",
+          "availableLanguage": "English"
+        },
+        "hasMerchantReturnPolicy": {
+          "@type": "MerchantReturnPolicy",
+          "@id": "https://infinityvapeshop.com/page/refund-policy#return-policy",
+          "merchantReturnLink": "https://infinityvapeshop.com/page/refund-policy",
+          "applicableCountry": "US",
+          "returnPolicyCountry": "US",
+          "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
+          "merchantReturnDays": 14,
+          "returnMethod": "https://schema.org/ReturnByMail",
+          "itemCondition": [
+            "https://schema.org/NewCondition",
+            "https://schema.org/DamagedCondition"
+          ],
+          "refundType": [
+            "https://schema.org/FullRefund",
+            "https://schema.org/StoreCreditRefund"
+          ]
+        }
       }
-    }
-  ]
-}
-</script>
-SCHEMA;
+    ]
+  }
+  </script>
+  SCHEMA;
 
 include dirname(__DIR__) . '/includes/header.php';
 ?>
@@ -183,7 +183,8 @@ include dirname(__DIR__) . '/includes/header.php';
           We're not your distant service person, we're a person who's happy to help. Reach out anytime:
         </p>
         <p>
-          <strong>Email:</strong> <a href="mailto:support@infinityvapeshop.com">support@infinityvapeshop.com</a>
+          <strong>Email:</strong> <a href="mailto:support@infinityvapeshop.com">support@infinityvapeshop.com</a><br>
+          <strong>Phone:</strong> <a href="tel:+19717542825">+1-971-754-2825</a>
         </p>
 
       </div>

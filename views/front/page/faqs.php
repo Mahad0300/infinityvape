@@ -819,6 +819,8 @@ include dirname(__DIR__) . '/includes/header.php';
       If you couldn’t find the answer you were looking for, contact Infinity Vape Shop support team:
       <br>
       <strong>Email:</strong> <a href="mailto:support@infinityvapeshop.com" style="color: #fa5a1e; font-weight: 700; text-decoration: underline;">support@infinityvapeshop.com</a>
+      <br>
+      <strong>Phone:</strong> <a href="tel:+19717542825" style="color: #fa5a1e; font-weight: 700; text-decoration: underline;">+1-971-754-2825</a>
     </p>
 
     <p class="faq-still-desc" style="margin-bottom: 8px;">

@@ -102,4 +102,81 @@ document.addEventListener('DOMContentLoaded', () => {
   document.addEventListener('pointerdown', (e) => setHomeBreadcrumbCookie(e.target), true);
   document.addEventListener('click', (e) => setHomeBreadcrumbCookie(e.target), true);
 
+  // 5. Mobile Hero Bento Slider (<= 640px)
+  const heroGrid = document.querySelector('.hero-bento-grid');
+  const heroDots = document.querySelectorAll('#heroMobileDots .hero-mobile-dot');
+  const heroPrev = document.getElementById('heroMobilePrev');
+  const heroNext = document.getElementById('heroMobileNext');
+
+  if (heroGrid && heroDots.length > 0) {
+    const slides = heroGrid.querySelectorAll('.hero-bento-card');
+    let currentSlide = 0;
+    let autoTimer = null;
+
+    const updateDots = (idx) => {
+      currentSlide = idx;
+      heroDots.forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === idx);
+      });
+    };
+
+    const goToSlide = (idx) => {
+      if (!slides.length) return;
+      const targetIdx = (idx + slides.length) % slides.length;
+      const slideEl = slides[targetIdx];
+      if (slideEl) {
+        heroGrid.scrollTo({ left: slideEl.offsetLeft - heroGrid.offsetLeft, behavior: 'smooth' });
+        updateDots(targetIdx);
+      }
+    };
+
+    const startAuto = () => {
+      if (autoTimer) clearInterval(autoTimer);
+      autoTimer = setInterval(() => {
+        if (window.innerWidth <= 640) {
+          goToSlide(currentSlide + 1);
+        }
+      }, 4000);
+    };
+
+    heroDots.forEach((dot, i) => {
+      dot.addEventListener('click', () => {
+        goToSlide(i);
+        startAuto();
+      });
+    });
+
+    if (heroPrev) {
+      heroPrev.addEventListener('click', () => {
+        goToSlide(currentSlide - 1);
+        startAuto();
+      });
+    }
+
+    if (heroNext) {
+      heroNext.addEventListener('click', () => {
+        goToSlide(currentSlide + 1);
+        startAuto();
+      });
+    }
+
+    let scrollDebounce = null;
+    heroGrid.addEventListener('scroll', () => {
+      if (window.innerWidth > 640) return;
+      clearTimeout(scrollDebounce);
+      scrollDebounce = setTimeout(() => {
+        const w = heroGrid.clientWidth || 1;
+        const idx = Math.round(heroGrid.scrollLeft / w);
+        updateDots(Math.max(0, Math.min(slides.length - 1, idx)));
+      }, 60);
+    }, { passive: true });
+
+    heroGrid.addEventListener('touchstart', () => {
+      if (autoTimer) clearInterval(autoTimer);
+    }, { passive: true });
+
+    heroGrid.addEventListener('touchend', startAuto, { passive: true });
+    startAuto();
+  }
+
 });
