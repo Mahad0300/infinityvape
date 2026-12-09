@@ -272,9 +272,96 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
   <?php endif; ?>
 
   <!-- ==========================================
-       TOP BAR 2: FREE SHIPPING PROMO
+       TOP BAR 2: CHRISTMAS SALE COUNTDOWN (Replaces Free Shipping Promo temporarily)
+       Set $showChristmasPromoBar = false to restore the normal promo bar.
        ========================================== -->
-  <?php if (!empty($themeAnnouncements['promo_bar_active']) && !empty($themeAnnouncements['promo_bar_text'])): ?>
+  <?php
+  $showChristmasPromoBar = true;
+  $christmasTargetTs = strtotime('2026-12-25 23:59:59');
+  if ($showChristmasPromoBar && time() < $christmasTargetTs):
+  ?>
+  <div class="xmas-promo-bar" id="xmasPromoBar" data-target-ms="<?= $christmasTargetTs * 1000 ?>">
+    <div class="container">
+      <div class="xmas-promo-inner">
+        <div class="xmas-promo-copy">
+          <div class="xmas-headline-wrap">
+            <svg class="xmas-santa-hat" viewBox="0 0 80 64" width="42" height="34" aria-hidden="true">
+              <defs>
+                <linearGradient id="xmasHatRed" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ef4444"/>
+                  <stop offset="55%" stop-color="#dc2626"/>
+                  <stop offset="100%" stop-color="#991b1b"/>
+                </linearGradient>
+                <linearGradient id="xmasHatFur" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff"/>
+                  <stop offset="100%" stop-color="#e2e8f0"/>
+                </linearGradient>
+              </defs>
+              <!-- Hat body draping left -->
+              <path d="M22 36 C24 16, 44 6, 62 12 C68 15, 70 22, 69 30 L28 38 C24 38, 22 37, 22 36 Z" fill="url(#xmasHatRed)" transform="matrix(-1 0 0 1 88 0)"/>
+              <!-- Soft velvet fold highlight -->
+              <path d="M28 32 C30 19, 44 11, 58 14 C46 14, 34 21, 31 32 Z" fill="#fca5a5" opacity="0.35" transform="matrix(-1 0 0 1 88 0)"/>
+              <!-- Fluffy white pom-pom on bottom-left -->
+              <circle cx="15" cy="34" r="6.5" fill="url(#xmasHatFur)"/>
+              <circle cx="13.5" cy="32.5" r="2.5" fill="#ffffff" opacity="0.85"/>
+              <!-- Fluffy white fur trim over C -->
+              <path d="M26 34 C34 31, 52 30, 66 35 C70 37, 70 44, 65 45 C52 42, 35 42, 26 44 C22 44, 21 36, 26 34 Z" fill="url(#xmasHatFur)"/>
+            </svg>
+            <span class="xmas-headline-text">CHRISTMAS SALE LIVE IN</span>
+          </div>
+        </div>
+
+        <div class="xmas-countdown-wrap" aria-label="Christmas sale countdown">
+          <div class="xmas-unit-group">
+            <div class="xmas-time-box" id="xmasDays">00</div>
+            <span class="xmas-time-label">DAYS</span>
+          </div>
+          <span class="xmas-colon">:</span>
+          <div class="xmas-unit-group">
+            <div class="xmas-time-box" id="xmasHours">00</div>
+            <span class="xmas-time-label">HRS</span>
+          </div>
+          <span class="xmas-colon">:</span>
+          <div class="xmas-unit-group">
+            <div class="xmas-time-box" id="xmasMins">00</div>
+            <span class="xmas-time-label">MIN</span>
+          </div>
+          <span class="xmas-colon">:</span>
+          <div class="xmas-unit-group">
+            <div class="xmas-time-box" id="xmasSecs">00</div>
+            <span class="xmas-time-label">SEC</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var bar = document.getElementById('xmasPromoBar');
+      if (!bar) return;
+      var targetMs = parseInt(bar.getAttribute('data-target-ms'), 10) || 0;
+      var dEl = document.getElementById('xmasDays');
+      var hEl = document.getElementById('xmasHours');
+      var mEl = document.getElementById('xmasMins');
+      var sEl = document.getElementById('xmasSecs');
+      function pad(n) { return String(Math.max(0, n)).padStart(2, '0'); }
+      function tick() {
+        var diff = targetMs - Date.now();
+        if (diff <= 0) {
+          dEl.textContent = hEl.textContent = mEl.textContent = sEl.textContent = '00';
+          return;
+        }
+        var total = Math.floor(diff / 1000);
+        dEl.textContent = pad(Math.floor(total / 86400));
+        hEl.textContent = pad(Math.floor((total % 86400) / 3600));
+        mEl.textContent = pad(Math.floor((total % 3600) / 60));
+        sEl.textContent = pad(total % 60);
+      }
+      tick();
+      setInterval(tick, 1000);
+    })();
+  </script>
+  <?php elseif (!empty($themeAnnouncements['promo_bar_active']) && !empty($themeAnnouncements['promo_bar_text'])): ?>
   <div class="promo-announcement-bar">
     <div class="container">
       <?php if (!empty($themeAnnouncements['promo_bar_link'])): ?>
