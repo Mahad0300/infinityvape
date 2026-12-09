@@ -1,1 +1,0 @@
-_csrf_token|s:64:"9b62272b005220b5e3f00501ada583249f77cacfe080a47dd0a60f2ede36ff31";cart|a:0:{}_flash|a:0:{}admin_user|a:7:{s:2:"id";i:1;s:4:"name";s:11:"Super Admin";s:10:"first_name";s:5:"Super";s:9:"last_name";s:5:"Admin";s:5:"email";s:17:"admin@newvape.com";s:4:"role";s:10:"superadmin";s:12:"logged_in_at";i:1796337650;}

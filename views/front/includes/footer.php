@@ -300,5 +300,63 @@ $formatFooterUrl = function($link) {
     <script src="assets/js/<?php echo htmlspecialchars($page_js); ?>.js?v=<?= file_exists(dirname(dirname(dirname(__DIR__))) . '/public/assets/js/' . $page_js . '.js') ? filemtime(dirname(dirname(dirname(__DIR__))) . '/public/assets/js/' . $page_js . '.js') : time() ?>"></script>
   <?php endif; ?>
 
+  <!-- 21+ Age Verification Popup -->
+  <div class="age-gate-overlay" id="ageGateOverlay" role="dialog" aria-modal="true" aria-labelledby="ageGateTitle" aria-hidden="true">
+    <div class="age-gate-modal">
+      <h2 class="age-gate-title" id="ageGateTitle">Are you 21+?</h2>
+      <p class="age-gate-desc">
+        You must be 21 years of age or older to enter this website. Infinity Vape Shop sells nicotine products that are intended for adult use only.
+      </p>
+      <div class="age-gate-warning">
+        <strong>WARNING:</strong> This product contains nicotine.<br>
+        Nicotine is an addictive chemical.
+      </div>
+      <div class="age-gate-actions">
+        <button type="button" class="age-gate-btn-yes" id="ageGateYesBtn">Yes, I'm 21+</button>
+        <button type="button" class="age-gate-btn-no" id="ageGateNoBtn">No, exit</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var overlay = document.getElementById('ageGateOverlay');
+      if (!overlay) return;
+
+      var isVerified = false;
+      try {
+        isVerified = localStorage.getItem('ivs_age_verified') === '1';
+      } catch (e) {}
+      if (!isVerified && document.cookie.indexOf('ivs_age_verified=1') !== -1) {
+        isVerified = true;
+      }
+      if (isVerified) return;
+
+      overlay.classList.add('is-open');
+      overlay.setAttribute('aria-hidden', 'false');
+      document.body.style.overflow = 'hidden';
+
+      var yesBtn = document.getElementById('ageGateYesBtn');
+      var noBtn = document.getElementById('ageGateNoBtn');
+
+      if (yesBtn) {
+        yesBtn.addEventListener('click', function () {
+          try {
+            localStorage.setItem('ivs_age_verified', '1');
+          } catch (e) {}
+          document.cookie = 'ivs_age_verified=1; path=/; max-age=' + (30 * 86400) + '; SameSite=Lax';
+          overlay.classList.remove('is-open');
+          overlay.setAttribute('aria-hidden', 'true');
+          document.body.style.overflow = '';
+        });
+      }
+
+      if (noBtn) {
+        noBtn.addEventListener('click', function () {
+          window.location.href = 'https://www.google.com';
+        });
+      }
+    })();
+  </script>
+
 </body>
 </html>

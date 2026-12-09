@@ -14821,3 +14821,131 @@ body.cart-drawer-open {
 .product-short-desc a:hover {
   color: #fa5a1e !important;
 }
+
+/* ==========================================================================
+   21+ AGE VERIFICATION POPUP (Infinity Vape Shop Theme)
+   ========================================================================== */
+.age-gate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(8, 33, 66, 0.78);
+}
+
+.age-gate-overlay.is-open {
+  display: flex;
+}
+
+.age-gate-modal {
+  width: 100%;
+  max-width: 450px;
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 32px 30px 28px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 24px 60px rgba(8, 33, 66, 0.35);
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.age-gate-title {
+  font-size: 28px;
+  font-weight: 800;
+  color: #082142;
+  line-height: 1.2;
+  margin: 0 0 12px;
+  letter-spacing: -0.02em;
+}
+
+.age-gate-desc {
+  font-size: 15px;
+  line-height: 1.6;
+  color: #475569;
+  margin: 0 0 20px;
+  font-weight: 400;
+}
+
+.age-gate-warning {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-bottom: 22px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #7c2d12;
+  font-weight: 500;
+  text-align: center;
+}
+
+.age-gate-warning strong {
+  color: #9a3412;
+  font-weight: 800;
+}
+
+.age-gate-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.age-gate-btn-yes,
+.age-gate-btn-no {
+  height: 48px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.age-gate-btn-yes {
+  background: #082142;
+  color: #ffffff;
+  box-shadow: 0 2px 10px rgba(8, 33, 66, 0.22);
+}
+
+.age-gate-btn-yes:hover {
+  background: #f25c27;
+  box-shadow: 0 6px 18px rgba(242, 92, 39, 0.32);
+}
+
+.age-gate-btn-no {
+  background: #eef2f6;
+  color: #082142;
+  border: 1px solid #dbe2ea;
+}
+
+.age-gate-btn-no:hover {
+  background: #e2e8f0;
+}
+
+@media (max-width: 480px) {
+  .age-gate-modal {
+    padding: 26px 20px 22px;
+    border-radius: 14px;
+  }
+
+  .age-gate-title {
+    font-size: 24px;
+  }
+
+  .age-gate-desc {
+    font-size: 14px;
+  }
+
+  .age-gate-btn-yes,
+  .age-gate-btn-no {
+    height: 44px;
+    font-size: 14px;
+  }
+}
