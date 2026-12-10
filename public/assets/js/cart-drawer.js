@@ -384,14 +384,18 @@
             const variantDisplay = item.variant_name || item.flavor || '';
             const productUrl = item.product_slug ? `${getApiBaseUrl()}/product/${encodeURIComponent(item.product_slug)}` : 'javascript:void(0);';
 
+            const itemImg = (item.image && String(item.image).indexOf('vape-image.webp') === -1)
+              ? item.image
+              : `${getApiBaseUrl()}/assets/images/no-image.svg`;
+
             return `
             <div class="cart-drawer-item" data-id="${item.id}">
               <a href="${productUrl}" class="cart-item-thumb" title="${escapeHtml(item.title)}">
-                <img src="${item.image}" alt="${escapeHtml((function (url, fallback) {
+                <img src="${itemImg}" alt="${escapeHtml((function (url, fallback) {
                   var file = decodeURIComponent(String(url || '').split('/').pop().split('?')[0]).replace(/\.[a-z0-9]+$/i, '');
                   if (!file || /^(prod|brand|brand_hdr|brand_promo|col|blog|var|banner|deal)_\d+/i.test(file)) return fallback || '';
                   return file.trim();
-                })(item.image, item.title))}" onerror="this.onerror=null;this.src='${getApiBaseUrl()}/assets/images/vape-image.webp';">
+                })(itemImg, item.title))}" onerror="this.onerror=null;this.src='${getApiBaseUrl()}/assets/images/no-image.svg';">
               </a>
               <div class="cart-item-details">
                 <div class="cart-item-top">

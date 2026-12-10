@@ -54,7 +54,10 @@ class Cart extends Model
             $price = (float)($product['base_price'] ?? 0);
             $flavor = '';
             $sku = $product['sku'] ?? '';
-            $image = !empty($product['featured_image']) ? asset($product['featured_image']) : asset('assets/images/vape-image.webp');
+            $featImg = (!empty($product['featured_image']) && $product['featured_image'] !== 'assets/images/vape-image.webp')
+                ? $product['featured_image']
+                : 'assets/images/no-image.svg';
+            $image = asset($featImg);
 
             if ($variantId) {
                 $variant = Product::findVariant($variantId);
@@ -139,7 +142,10 @@ class Cart extends Model
         $price = (float)($product['base_price'] ?? 0);
         $flavor = '';
         $sku = $product['sku'] ?? '';
-        $image = !empty($product['featured_image']) ? asset($product['featured_image']) : asset('assets/images/vape-image.webp');
+        $featImg = (!empty($product['featured_image']) && $product['featured_image'] !== 'assets/images/vape-image.webp')
+            ? $product['featured_image']
+            : 'assets/images/no-image.svg';
+        $image = asset($featImg);
 
         // Check if product has variants in DB
         $allVariants = Product::getVariants($productId, $product);

@@ -324,13 +324,13 @@ $loggedUser = $currentUser ?? null;
               $pPrice = (float)($cItem['price'] ?? 0);
               $pQty = (int)($cItem['quantity'] ?? 1);
               $lineTotal = '$' . number_format($pPrice * $pQty, 2);
-              $pImg = !empty($cItem['image']) ? $cItem['image'] : asset('assets/images/vape-image.webp');
+              $pImg = (!empty($cItem['image']) && stripos($cItem['image'], 'vape-image.webp') === false) ? $cItem['image'] : asset('assets/images/no-image.svg');
               $pTitle = $cItem['title'] ?? 'Product';
               $pFlavor = $cItem['variant_name'] ?? ($cItem['flavor'] ?? '');
             ?>
             <div class="checkout-item-row" data-price="<?= number_format($pPrice, 2, '.', '') ?>">
               <div class="checkout-item-thumb">
-                <img src="<?= htmlspecialchars($pImg) ?>" alt="<?= htmlspecialchars(image_alt_from_path($pImg, $pTitle)) ?>" onerror="this.onerror=null;this.src='<?= asset('assets/images/vape-image.webp') ?>';" loading="lazy">
+                <img src="<?= htmlspecialchars($pImg) ?>" alt="<?= htmlspecialchars(image_alt_from_path($pImg, $pTitle)) ?>" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';" loading="lazy">
                 <span class="checkout-item-qty-badge"><?= $pQty ?></span>
               </div>
               <div class="checkout-item-info">
