@@ -39,10 +39,11 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Mobile Navigation Accordion / Dropdown Toggle
-  const mobileDropdownBtns = document.querySelectorAll('.mobile-dropdown-btn');
+  const mobileDropdownBtns = document.querySelectorAll('.mobile-dropdown-btn, .mobile-dropdown-toggle');
   mobileDropdownBtns.forEach((btn) => {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       const parent = btn.closest('.mobile-nav-item');
       if (!parent) return;
 
@@ -52,7 +53,7 @@ document.addEventListener('DOMContentLoaded', () => {
       document.querySelectorAll('.mobile-nav-item.has-dropdown').forEach((item) => {
         if (item !== parent) {
           item.classList.remove('open');
-          const otherBtn = item.querySelector('.mobile-dropdown-btn');
+          const otherBtn = item.querySelector('.mobile-dropdown-btn, .mobile-dropdown-toggle');
           if (otherBtn) otherBtn.setAttribute('aria-expanded', 'false');
         }
       });

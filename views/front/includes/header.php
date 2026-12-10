@@ -501,14 +501,30 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
           $promos = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] === 'promo_banner')) : [];
           $otherLinks = $hasChildren ? array_values(array_filter($item['children'], fn($c) => $c['link_type'] !== 'mega_menu_column' && $c['link_type'] !== 'promo_banner')) : [];
         ?>
-          <?php if ($hasChildren): ?>
+          <?php if ($hasChildren):
+            $parentHref = $formatNavUrl($item['link_value'] ?? '#');
+            $hasParentLink = !empty($parentHref) && $parentHref !== '#';
+          ?>
             <li class="mobile-nav-item has-dropdown">
-              <button type="button" class="mobile-dropdown-btn" aria-expanded="false">
-                <span><?= htmlspecialchars($item['title']) ?></span>
-                <svg class="mobile-chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="6 9 12 15 18 9"></polyline>
-                </svg>
-              </button>
+              <?php if ($hasParentLink): ?>
+                <div class="mobile-dropdown-row">
+                  <a href="<?= htmlspecialchars($parentHref) ?>" class="mobile-dropdown-link">
+                    <?= htmlspecialchars($item['title']) ?>
+                  </a>
+                  <button type="button" class="mobile-dropdown-toggle" aria-expanded="false" aria-label="Toggle <?= htmlspecialchars($item['title']) ?> submenu">
+                    <svg class="mobile-chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="6 9 12 15 18 9"></polyline>
+                    </svg>
+                  </button>
+                </div>
+              <?php else: ?>
+                <button type="button" class="mobile-dropdown-btn" aria-expanded="false">
+                  <span><?= htmlspecialchars($item['title']) ?></span>
+                  <svg class="mobile-chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 12 15 18 9"></polyline>
+                  </svg>
+                </button>
+              <?php endif; ?>
               <div class="mobile-submenu-collapse">
                 <div class="mobile-submenu-inner">
                   <!-- Columns with Sub-links -->
@@ -558,15 +574,6 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
                         <?php if (!empty($promo['image_url'])): ?>
                           <img src="<?= htmlspecialchars($formatNavUrl($promo['image_url'])) ?>" alt="<?= htmlspecialchars(image_alt_from_path($promo['image_url'], $promo['title'])) ?>" style="width: 100%; height: 110px; object-fit: cover; display: block;">
                         <?php endif; ?>
-                        <div style="padding: 10px 12px; background: #f8fafc;">
-                          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                            <span style="font-weight: 700; font-size: 13px; color: #1e293b;"><?= htmlspecialchars($promo['title']) ?></span>
-                            <span style="font-size: 10px; font-weight: 700; text-transform: uppercase; background: #5c56e8; color: #fff; padding: 2px 6px; border-radius: 4px;">Offer</span>
-                          </div>
-                          <?php if (!empty($promo['subtitle'])): ?>
-                            <div style="font-size: 11px; color: #64748b; margin-top: 3px;"><?= htmlspecialchars($promo['subtitle']) ?></div>
-                          <?php endif; ?>
-                        </div>
                       </a>
                     </div>
                   <?php endforeach; ?>

@@ -15437,3 +15437,55 @@ body.cart-drawer-open {
   color: #ffffff;
   transform: translateY(-2px);
 }
+
+/* Split link + toggle chevron row for dynamic mobile menu items */
+.mobile-dropdown-row {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+}
+
+.mobile-dropdown-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 14px 12px 14px 20px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--color-text-dark);
+  text-decoration: none;
+  transition: var(--transition-fast);
+}
+
+.mobile-dropdown-link:hover {
+  background-color: var(--color-bg-light);
+  color: var(--color-accent-orange);
+}
+
+.mobile-dropdown-toggle {
+  width: 50px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-left: 1px solid #f0f2f5;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+
+.mobile-dropdown-toggle:hover {
+  background-color: var(--color-bg-light);
+}
+
+.mobile-nav-item.open > .mobile-dropdown-row .mobile-dropdown-link {
+  color: var(--color-accent-orange);
+  background-color: #fafbfc;
+}
+
+.mobile-nav-item.open > .mobile-dropdown-row .mobile-chevron-icon {
+  transform: rotate(180deg);
+  color: var(--color-accent-orange);
+}

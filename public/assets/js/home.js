@@ -125,7 +125,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const targetIdx = (idx + slides.length) % slides.length;
       const slideEl = slides[targetIdx];
       if (slideEl) {
-        heroGrid.scrollTo({ left: slideEl.offsetLeft - heroGrid.offsetLeft, behavior: 'smooth' });
+        heroGrid.scrollTo({ left: heroGrid.clientWidth * targetIdx, behavior: 'smooth' });
         updateDots(targetIdx);
       }
     };
