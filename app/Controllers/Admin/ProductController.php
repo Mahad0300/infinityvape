@@ -305,6 +305,16 @@ class ProductController extends AdminController
                 $fbtIds = array_values(array_slice(array_unique(array_filter(array_map('intval', $fbtInput))), 0, 4));
             }
 
+            // Multiple Brand IDs handling with single fallback
+            $brandIdsInput = $_POST['brand_ids'] ?? $_POST['brands'] ?? [];
+            if (!is_array($brandIdsInput) && !empty($brandIdsInput)) {
+                $brandIdsInput = [$brandIdsInput];
+            }
+            if (empty($brandIdsInput) && !empty($_POST['brand'])) {
+                $brandIdsInput = [$_POST['brand']];
+            }
+            $cleanBrandIds = array_values(array_filter(array_map('intval', (array)$brandIdsInput)));
+
             // Multiple Collection IDs handling with single fallback
             $colIdsInput = $_POST['collection_ids'] ?? $_POST['collections'] ?? [];
             if (!is_array($colIdsInput) && !empty($colIdsInput)) {
@@ -321,6 +331,8 @@ class ProductController extends AdminController
                 'sku' => trim($_POST['sku'] ?? ''),
                 'slug' => trim($_POST['slug'] ?? ''),
                 'brand' => trim($_POST['brand'] ?? ''),
+                'brand_ids' => $cleanBrandIds,
+                'brands' => $brandIdsInput,
                 'collection' => trim($_POST['collection'] ?? ''),
                 'collection_ids' => $cleanColIds,
                 'collections' => $colIdsInput,
@@ -613,6 +625,18 @@ class ProductController extends AdminController
                 $fbtIds = array_values(array_slice(array_unique(array_filter(array_map('intval', $fbtInput))), 0, 4));
             }
 
+            // Multiple Brand IDs handling with single fallback
+            $brandIdsInput = $_POST['brand_ids'] ?? $_POST['brands'] ?? null;
+            $cleanBrandIds = [];
+            if ($brandIdsInput !== null) {
+                if (!is_array($brandIdsInput) && !empty($brandIdsInput)) {
+                    $brandIdsInput = [$brandIdsInput];
+                } elseif (!is_array($brandIdsInput)) {
+                    $brandIdsInput = [];
+                }
+                $cleanBrandIds = array_values(array_filter(array_map('intval', (array)$brandIdsInput)));
+            }
+
             // Multiple Collection IDs handling with single fallback
             $colIdsInput = $_POST['collection_ids'] ?? $_POST['collections'] ?? null;
             $cleanColIds = [];
@@ -631,6 +655,8 @@ class ProductController extends AdminController
                 'sku' => trim($_POST['sku'] ?? $product['sku']),
                 'slug' => trim($_POST['slug'] ?? $product['slug']),
                 'brand' => trim($_POST['brand'] ?? $product['brand']),
+                'brand_ids' => $cleanBrandIds,
+                'brands' => $brandIdsInput !== null ? $brandIdsInput : (isset($_POST['brand']) ? [$_POST['brand']] : null),
                 'collection' => trim($_POST['collection'] ?? $product['category']),
                 'collection_ids' => $cleanColIds,
                 'collections' => $colIdsInput !== null ? $colIdsInput : (isset($_POST['collection']) ? [$_POST['collection']] : null),
@@ -755,6 +781,7 @@ class ProductController extends AdminController
         $specData = Product::getRawSpecifications($id);
         $faqs = Product::getFaqs($id, $product);
         $selectedCollectionIds = Product::getCollectionIds($id);
+        $selectedBrandIds = Product::getBrandIds($id);
         $allProducts = Product::allForPicker($id);
 
         $this->render('admin.products.edit', [
@@ -770,6 +797,7 @@ class ProductController extends AdminController
             'collections' => $collections,
             'selected_collection_ids' => $selectedCollectionIds,
             'brands' => $brands,
+            'selected_brand_ids' => $selectedBrandIds,
             'all_products' => $allProducts,
             'error' => get_flash('error'),
             'success' => get_flash('success')

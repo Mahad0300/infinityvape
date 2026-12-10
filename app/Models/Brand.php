@@ -32,11 +32,17 @@ class Brand extends Model
         if (!$db) return [];
 
         try {
+            Product::ensureProductBrandsTable($db);
             $sql = "SELECT b.*, 
-                           COUNT(p.id) AS products_count,
+                           COUNT(DISTINCT p.id) AS products_count,
                            IF(b.is_active = 1, 'Active', 'Inactive') AS status_label
                     FROM brands b
-                    LEFT JOIN products p ON b.id = p.brand_id
+                    LEFT JOIN (
+                        SELECT id AS product_id, brand_id FROM products WHERE brand_id IS NOT NULL
+                        UNION
+                        SELECT product_id, brand_id FROM product_brands
+                    ) bmap ON b.id = bmap.brand_id
+                    LEFT JOIN products p ON bmap.product_id = p.id
                     GROUP BY b.id
                     ORDER BY b.sort_order ASC, b.id ASC";
             
@@ -57,9 +63,15 @@ class Brand extends Model
         if (!$db) return [];
 
         try {
+            Product::ensureProductBrandsTable($db);
             $sql = "SELECT b.*, COUNT(DISTINCT CASE WHEN p.status = 'published' THEN p.id END) AS products_count
                     FROM brands b
-                    LEFT JOIN products p ON b.id = p.brand_id
+                    LEFT JOIN (
+                        SELECT id AS product_id, brand_id FROM products WHERE brand_id IS NOT NULL
+                        UNION
+                        SELECT product_id, brand_id FROM product_brands
+                    ) bmap ON b.id = bmap.brand_id
+                    LEFT JOIN products p ON bmap.product_id = p.id
                     WHERE b.is_active = 1
                     GROUP BY b.id
                     ORDER BY b.sort_order ASC, b.name ASC";
@@ -85,11 +97,17 @@ class Brand extends Model
         if (!$db) return null;
 
         try {
+            Product::ensureProductBrandsTable($db);
             $sql = "SELECT b.*, 
-                           COUNT(p.id) AS products_count,
+                           COUNT(DISTINCT p.id) AS products_count,
                            IF(b.is_active = 1, 'Active', 'Inactive') AS status_label
                     FROM brands b
-                    LEFT JOIN products p ON b.id = p.brand_id
+                    LEFT JOIN (
+                        SELECT id AS product_id, brand_id FROM products WHERE brand_id IS NOT NULL
+                        UNION
+                        SELECT product_id, brand_id FROM product_brands
+                    ) bmap ON b.id = bmap.brand_id
+                    LEFT JOIN products p ON bmap.product_id = p.id
                     WHERE b.id = ?
                     GROUP BY b.id
                     LIMIT 1";
@@ -113,9 +131,15 @@ class Brand extends Model
         if (!$db) return null;
 
         try {
-            $sql = "SELECT b.*, COUNT(p.id) AS products_count
+            Product::ensureProductBrandsTable($db);
+            $sql = "SELECT b.*, COUNT(DISTINCT p.id) AS products_count
                     FROM brands b
-                    LEFT JOIN products p ON b.id = p.brand_id
+                    LEFT JOIN (
+                        SELECT id AS product_id, brand_id FROM products WHERE brand_id IS NOT NULL
+                        UNION
+                        SELECT product_id, brand_id FROM product_brands
+                    ) bmap ON b.id = bmap.brand_id
+                    LEFT JOIN products p ON bmap.product_id = p.id
                     WHERE b.slug = ?
                     GROUP BY b.id
                     LIMIT 1";
@@ -308,14 +332,18 @@ class Brand extends Model
         if (!$db) return [];
 
         try {
+            Product::ensureProductBrandsTable($db);
             $where = ["p.status = 'published'"];
             $params = [];
 
             if (is_numeric($brandIdOrSlug)) {
-                $where[] = "p.brand_id = ?";
+                $where[] = "(p.brand_id = ? OR EXISTS (SELECT 1 FROM product_brands pb WHERE pb.product_id = p.id AND pb.brand_id = ?))";
+                $params[] = (int)$brandIdOrSlug;
                 $params[] = (int)$brandIdOrSlug;
             } else {
-                $where[] = "(b.slug = ? OR b.name = ?)";
+                $where[] = "(b.slug = ? OR b.name = ? OR EXISTS (SELECT 1 FROM product_brands pb JOIN brands pb_b ON pb.brand_id = pb_b.id WHERE pb.product_id = p.id AND (pb_b.slug = ? OR pb_b.name = ?)))";
+                $params[] = $brandIdOrSlug;
+                $params[] = $brandIdOrSlug;
                 $params[] = $brandIdOrSlug;
                 $params[] = $brandIdOrSlug;
             }
@@ -455,13 +483,17 @@ class Brand extends Model
         if (!$db) return ['min' => 0, 'max' => 100];
 
         try {
+            Product::ensureProductBrandsTable($db);
             $where = "p.status = 'published'";
             $params = [];
             if (is_numeric($brandIdOrSlug)) {
-                $where .= " AND p.brand_id = ?";
+                $where .= " AND (p.brand_id = ? OR EXISTS (SELECT 1 FROM product_brands pb WHERE pb.product_id = p.id AND pb.brand_id = ?))";
+                $params[] = (int)$brandIdOrSlug;
                 $params[] = (int)$brandIdOrSlug;
             } else {
-                $where .= " AND (b.slug = ? OR b.name = ?)";
+                $where .= " AND (b.slug = ? OR b.name = ? OR EXISTS (SELECT 1 FROM product_brands pb JOIN brands pb_b ON pb.brand_id = pb_b.id WHERE pb.product_id = p.id AND (pb_b.slug = ? OR pb_b.name = ?)))";
+                $params[] = $brandIdOrSlug;
+                $params[] = $brandIdOrSlug;
                 $params[] = $brandIdOrSlug;
                 $params[] = $brandIdOrSlug;
             }
@@ -493,18 +525,22 @@ class Brand extends Model
         if (!$db) return [];
 
         try {
+            Product::ensureProductBrandsTable($db);
             $where = "p.status = 'published' AND c.id IS NOT NULL";
             $params = [];
             if (is_numeric($brandIdOrSlug)) {
-                $where .= " AND p.brand_id = ?";
+                $where .= " AND (p.brand_id = ? OR EXISTS (SELECT 1 FROM product_brands pb WHERE pb.product_id = p.id AND pb.brand_id = ?))";
+                $params[] = (int)$brandIdOrSlug;
                 $params[] = (int)$brandIdOrSlug;
             } else {
-                $where .= " AND (b.slug = ? OR b.name = ?)";
+                $where .= " AND (b.slug = ? OR b.name = ? OR EXISTS (SELECT 1 FROM product_brands pb JOIN brands pb_b ON pb.brand_id = pb_b.id WHERE pb.product_id = p.id AND (pb_b.slug = ? OR pb_b.name = ?)))";
+                $params[] = $brandIdOrSlug;
+                $params[] = $brandIdOrSlug;
                 $params[] = $brandIdOrSlug;
                 $params[] = $brandIdOrSlug;
             }
 
-            $sql = "SELECT c.id, c.name, c.slug, COUNT(p.id) AS products_count
+            $sql = "SELECT c.id, c.name, c.slug, COUNT(DISTINCT p.id) AS products_count
                     FROM collections c
                     JOIN product_collections pc ON c.id = pc.collection_id
                     JOIN products p ON pc.product_id = p.id

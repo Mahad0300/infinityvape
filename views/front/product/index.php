@@ -17,8 +17,8 @@ if (!isset($product) || empty($product)) {
 }
 
 $productTitle = $product['title'] ?? ($product['name'] ?? 'Product Details');
-$brandName = $product['brand'] ?? 'Vape Brand';
-$brandSlug = $product['brand_slug'] ?? strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $brandName)));
+$brandName = !empty($contextualBrand['name']) ? $contextualBrand['name'] : ($product['brand'] ?? 'Vape Brand');
+$brandSlug = !empty($contextualBrand['slug']) ? $contextualBrand['slug'] : ($product['brand_slug'] ?? strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $brandName))));
 $categoryName = $product['category'] ?? 'Disposables';
 $categorySlug = $product['category_slug'] ?? strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $categoryName)));
 
@@ -204,7 +204,7 @@ include dirname(__DIR__) . '/includes/header.php';
         <!-- Brand Name -->
         <?php
         $brandUrl = class_exists('\App\Models\Brand')
-          ? \App\Models\Brand::getUrl(!empty($product['brand_slug']) ? $product['brand_slug'] : (!empty($product['brand_id']) ? (string) $product['brand_id'] : trim($brandSlug, '-')))
+          ? \App\Models\Brand::getUrl(!empty($contextualBrand['slug']) ? $contextualBrand['slug'] : (!empty($product['brand_slug']) ? $product['brand_slug'] : (!empty($product['brand_id']) ? (string) $product['brand_id'] : trim($brandSlug, '-'))))
           : url('brand/' . rawurlencode(trim($brandSlug, '-')));
         ?>
         <div class="product-brand-tag">

@@ -1018,16 +1018,82 @@ $prodFaqs = !empty($faqs) && is_array($faqs) ? $faqs : [];
         </div>
         <div class="admin-card-body">
           
-          <!-- Brand Selector -->
+          <?php
+          $currentBrandIds = !empty($selected_brand_ids) ? $selected_brand_ids : (!empty($product['brand_id']) ? [(int)$product['brand_id']] : []);
+          ?>
+          <!-- Brand / Manufacturer Multi-Selector -->
           <div class="admin-form-group">
-            <label for="productBrand" class="admin-form-label">Brand / Manufacturer <span class="required">*</span></label>
-            <select id="productBrand" name="brand" class="admin-form-select" required>
-              <option value="">Select Brand</option>
-              <?php foreach ($brands as $b): ?>
-                <option value="<?php echo htmlspecialchars($b); ?>" <?php echo ($b === $product_data['brand']) ? 'selected' : ''; ?>><?php echo htmlspecialchars($b); ?></option>
-              <?php endforeach; ?>
-            </select>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label class="admin-form-label" style="margin-bottom: 0;">Brands / Manufacturers <span class="required">*</span></label>
+              <span id="selectedBrandCountBadgeEdit" style="font-size: 11px; font-weight: 700; color: #082142; background: #e2e8f0; padding: 2px 8px; border-radius: 10px;">0 selected</span>
+            </div>
+            <p class="form-help-text" style="margin-top: 0; margin-bottom: 8px;">Select one or multiple brands for this product. The first selected brand acts as the primary brand.</p>
+
+            <!-- Quick search filter -->
+            <input type="text" id="searchProductBrandsInputEdit" class="admin-form-input" placeholder="Search brands..." style="height: 32px; font-size: 12px; margin-bottom: 8px; padding: 4px 10px;">
+
+            <!-- Scrollable Checkbox List -->
+            <div id="productBrandsListEdit" style="max-height: 180px; overflow-y: auto; border: 1px solid var(--border-color, #cbd5e1); border-radius: 6px; padding: 8px 10px; background: #ffffff; display: flex; flex-direction: column; gap: 6px;">
+              <?php if (!empty($allBrands)): ?>
+                <?php foreach ($allBrands as $brandItem):
+                  $bId = (int)($brandItem['id'] ?? 0);
+                  $bName = $brandItem['name'] ?? '';
+                  $bSlug = $brandItem['slug'] ?? '';
+                  $isBrandChecked = in_array($bId, $currentBrandIds, true) || ($bName !== '' && $bName === ($product_data['brand'] ?? ''));
+                ?>
+                  <label class="product-brand-item" style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #334155; cursor: pointer; padding: 4px 6px; border-radius: 4px; transition: background 0.15s ease;" onmouseover="this.style.background='#f1f5f9'" onmouseout="this.style.background='transparent'">
+                    <input type="checkbox" name="brand_ids[]" value="<?= $bId ?>" data-name="<?= htmlspecialchars($bName) ?>" class="product-brand-checkbox" <?= $isBrandChecked ? 'checked' : '' ?> style="width: 16px; height: 16px; accent-color: #082142; cursor: pointer;">
+                    <span style="font-weight: 500;"><?= htmlspecialchars($bName) ?></span>
+                    <span style="font-size: 11px; color: #94a3b8; margin-left: auto;"><?= htmlspecialchars($bSlug) ?></span>
+                  </label>
+                <?php endforeach; ?>
+              <?php else: ?>
+                <p style="padding: 10px; color: #94a3b8; font-size: 12px; margin: 0; text-align: center;">No brands found.</p>
+              <?php endif; ?>
+            </div>
+            <!-- Primary brand hidden fallback for legacy receivers -->
+            <input type="hidden" name="brand" id="primaryBrandFallbackEdit" value="<?= htmlspecialchars($product_data['brand'] ?? '') ?>">
           </div>
+
+          <script>
+          document.addEventListener('DOMContentLoaded', function() {
+            const brandSearch = document.getElementById('searchProductBrandsInputEdit');
+            const brandList = document.getElementById('productBrandsListEdit');
+            const brandBadge = document.getElementById('selectedBrandCountBadgeEdit');
+            const brandFallback = document.getElementById('primaryBrandFallbackEdit');
+
+            function updateBrandCount() {
+              if (!brandList) return;
+              const checked = brandList.querySelectorAll('.product-brand-checkbox:checked');
+              if (brandBadge) {
+                brandBadge.textContent = checked.length + ' selected';
+                brandBadge.style.background = checked.length > 0 ? '#dcfce7' : '#e2e8f0';
+                brandBadge.style.color = checked.length > 0 ? '#166534' : '#082142';
+              }
+              if (brandFallback) {
+                brandFallback.value = checked.length > 0 ? (checked[0].getAttribute('data-name') || '') : '';
+              }
+            }
+
+            if (brandList) {
+              brandList.querySelectorAll('.product-brand-checkbox').forEach(cb => {
+                cb.addEventListener('change', updateBrandCount);
+              });
+            }
+
+            if (brandSearch && brandList) {
+              brandSearch.addEventListener('input', function() {
+                const q = this.value.toLowerCase().trim();
+                brandList.querySelectorAll('.product-brand-item').forEach(item => {
+                  const text = item.textContent.toLowerCase();
+                  item.style.display = text.includes(q) ? 'flex' : 'none';
+                });
+              });
+            }
+
+            updateBrandCount();
+          });
+          </script>
 
           <?php
           $currentColIds = !empty($selected_collection_ids) ? $selected_collection_ids : (!empty($product['collection_id']) ? [(int)$product['collection_id']] : []);

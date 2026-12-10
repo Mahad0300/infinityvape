@@ -90,6 +90,7 @@ class ProductController extends Controller
             : (!empty($cleanShortDesc) ? $cleanShortDesc : $cleanLongDesc);
         $canonicalUrl = url('product/' . urlencode(!empty($product['slug']) ? $product['slug'] : $product['id']));
         $breadcrumbCategory = $this->resolveBreadcrumbCategory($product);
+        $contextualBrand = $this->resolveContextualBrand($product);
 
         $this->render('front.product.index', [
             'page_title'         => $pageTitle,
@@ -98,6 +99,7 @@ class ProductController extends Controller
             'page_js'            => 'product',
             'product'            => $product,
             'breadcrumbCategory' => $breadcrumbCategory,
+            'contextualBrand'    => $contextualBrand,
             'productImages'      => $productImages,
             'relatedProducts'    => $relatedProducts,
             'productHighlights'  => $productHighlights,
@@ -110,6 +112,122 @@ class ProductController extends Controller
             'isArchived'         => ($prodStatus === 'archived'),
             'isDraftPreview'     => $isAdminPreview
         ]);
+    }
+
+    /**
+     * Resolve contextual brand for product detail page based on the brand page
+     * the user navigated from (strictly validated against the product's assigned brands).
+     */
+    private function resolveContextualBrand(array $product): ?array
+    {
+        $productId = (int)($product['id'] ?? 0);
+        if ($productId <= 0) {
+            return null;
+        }
+
+        $assignedBrands = Product::getProductBrands($productId);
+        if (empty($assignedBrands)) {
+            return null;
+        }
+
+        $validBySlug = [];
+        foreach ($assignedBrands as $bRow) {
+            $bSlug = strtolower(trim((string)($bRow['slug'] ?? '')));
+            $bName = trim((string)($bRow['name'] ?? ''));
+            if ($bSlug !== '' && $bName !== '') {
+                $validBySlug[$bSlug] = [
+                    'id'   => (int)($bRow['id'] ?? 0),
+                    'name' => $bName,
+                    'slug' => (string)$bRow['slug'],
+                ];
+            }
+        }
+
+        if (empty($validBySlug)) {
+            return null;
+        }
+
+        if (function_exists('session_init')) {
+            session_init();
+        }
+
+        $referer = trim((string)($_SERVER['HTTP_REFERER'] ?? ''));
+        $rawHost = trim((string)($_SERVER['HTTP_HOST'] ?? ''));
+        $currentHost = $rawHost !== '' ? strtolower((string)(parse_url('http://' . $rawHost, PHP_URL_HOST) ?? '')) : '';
+        $matched = null;
+        $isSameProductRefresh = false;
+
+        if ($referer !== '') {
+            $refHost = strtolower((string)(parse_url($referer, PHP_URL_HOST) ?? ''));
+            if ($refHost !== '' && ($currentHost === '' || $refHost === $currentHost)) {
+                $basePath = trim((string)(parse_url(base_url(), PHP_URL_PATH) ?? ''), '/');
+                $refPath = trim((string)(parse_url($referer, PHP_URL_PATH) ?? ''), '/');
+
+                if ($basePath !== '') {
+                    if (stripos($refPath, $basePath . '/') === 0) {
+                        $refPath = substr($refPath, strlen($basePath) + 1);
+                    } elseif (strcasecmp($refPath, $basePath) === 0) {
+                        $refPath = '';
+                    }
+                }
+                $refPath = trim($refPath, '/');
+
+                $prodSlug = strtolower(trim((string)($product['slug'] ?? '')));
+                $lowerRefPath = strtolower($refPath);
+                if (
+                    $lowerRefPath === 'product/' . $prodSlug ||
+                    $lowerRefPath === 'product/' . $productId
+                ) {
+                    $isSameProductRefresh = true;
+                } elseif ($refPath !== '') {
+                    $segments = array_values(array_filter(explode('/', $refPath), static fn($s) => $s !== ''));
+                    $firstSeg = strtolower(urldecode($segments[0] ?? ''));
+                    $candidateSlugs = [];
+
+                    if (($firstSeg === 'brand' || $firstSeg === 'brands') && isset($segments[1])) {
+                        $candidateSlugs[] = strtolower(urldecode($segments[1]));
+                    } elseif (count($segments) === 1 && $firstSeg !== '') {
+                        $candidateSlugs[] = $firstSeg;
+                    }
+
+                    $refQuery = parse_url($referer, PHP_URL_QUERY);
+                    if (!empty($refQuery)) {
+                        parse_str($refQuery, $qParams);
+                        foreach (['brand', 'b'] as $qKey) {
+                            if (!empty($qParams[$qKey]) && is_string($qParams[$qKey])) {
+                                $candidateSlugs[] = strtolower(trim($qParams[$qKey]));
+                            }
+                        }
+                    }
+
+                    foreach (array_unique($candidateSlugs) as $candSlug) {
+                        if ($candSlug !== '' && isset($validBySlug[$candSlug])) {
+                            $matched = $validBySlug[$candSlug];
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        if ($matched !== null) {
+            $_SESSION['product_brand_ctx'][$productId] = $matched;
+            return $matched;
+        }
+
+        if ($isSameProductRefresh && !empty($_SESSION['product_brand_ctx'][$productId])) {
+            $cached = $_SESSION['product_brand_ctx'][$productId];
+            $cachedSlug = strtolower(trim((string)($cached['slug'] ?? '')));
+            if ($cachedSlug !== '' && isset($validBySlug[$cachedSlug])) {
+                return $validBySlug[$cachedSlug];
+            }
+        }
+
+        if ($referer !== '' && !$isSameProductRefresh) {
+            unset($_SESSION['product_brand_ctx'][$productId]);
+        }
+
+        return null;
     }
 
     /**

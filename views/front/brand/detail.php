@@ -405,8 +405,9 @@ include dirname(__DIR__) . '/includes/header.php';
                 $pillCat = 'zero-nic';
               }
 
-              $pBrandName = !empty($p['brand']) ? $p['brand'] : $brandName;
-              $pBrandSlug = !empty($p['brand_slug']) ? $p['brand_slug'] : strtolower(str_replace(' ', '-', $pBrandName));
+              // Show the current brand page's brand on its product cards
+              $pBrandName = !empty($brandName) ? $brandName : (!empty($p['brand']) ? $p['brand'] : 'Brand');
+              $pBrandSlug = !empty($brand['slug']) ? $brand['slug'] : (!empty($p['brand_slug']) ? $p['brand_slug'] : strtolower(str_replace(' ', '-', $pBrandName)));
               ?>
             <div class="category-product-card" 
                  data-id="<?= $pId ?>" 

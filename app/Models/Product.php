@@ -461,15 +461,26 @@ class Product extends Model
                 }
             }
 
-            // Brand filter (single or array)
+            // Brand filter (single or array) — supports primary brand_id and product_brands pivot table
             if (!empty($filters['brand'])) {
+                self::ensureProductBrandsTable($db);
                 $brand = $filters['brand'];
                 if (is_array($brand)) {
                     $placeholders = implode(',', array_fill(0, count($brand), '?'));
-                    $where[] = "(b.slug IN ($placeholders) OR b.name IN ($placeholders))";
-                    $params = array_merge($params, $brand, $brand);
+                    $where[] = "(b.slug IN ($placeholders) OR b.name IN ($placeholders) OR EXISTS (
+                        SELECT 1 FROM product_brands pb
+                        JOIN brands pb_b ON pb.brand_id = pb_b.id
+                        WHERE pb.product_id = p.id AND (pb_b.slug IN ($placeholders) OR pb_b.name IN ($placeholders))
+                    ))";
+                    $params = array_merge($params, $brand, $brand, $brand, $brand);
                 } else {
-                    $where[] = "(b.slug = ? OR b.name = ?)";
+                    $where[] = "(b.slug = ? OR b.name = ? OR EXISTS (
+                        SELECT 1 FROM product_brands pb
+                        JOIN brands pb_b ON pb.brand_id = pb_b.id
+                        WHERE pb.product_id = p.id AND (pb_b.slug = ? OR pb_b.name = ?)
+                    ))";
+                    $params[] = $brand;
+                    $params[] = $brand;
                     $params[] = $brand;
                     $params[] = $brand;
                 }
@@ -621,9 +632,16 @@ class Product extends Model
                 }
             }
 
+            self::ensureProductBrandsTable($db);
             $sql = "SELECT b.id, b.name, b.slug, COUNT(DISTINCT p.id) AS products_count
                     FROM brands b
-                    JOIN products p ON b.id = p.brand_id
+                    JOIN (
+                        SELECT id AS product_id, brand_id FROM products WHERE status = 'published' AND brand_id IS NOT NULL
+                        UNION
+                        SELECT pb.product_id, pb.brand_id FROM product_brands pb
+                        JOIN products p2 ON pb.product_id = p2.id AND p2.status = 'published'
+                    ) bmap ON b.id = bmap.brand_id
+                    JOIN products p ON p.id = bmap.product_id
                     $collectionJoin
                     WHERE $where
                     GROUP BY b.id
@@ -859,15 +877,47 @@ class Product extends Model
 
         $name = $title;
 
-        // Resolve Brand ID
-        $brandId = !empty($data['brand_id']) ? (int)$data['brand_id'] : null;
-        if (!$brandId && !empty($data['brand'])) {
-            $brandName = trim($data['brand']);
-            $bStmt = $db->prepare("SELECT id FROM brands WHERE LOWER(name) = ? OR LOWER(slug) = ? LIMIT 1");
-            $bStmt->execute([strtolower($brandName), strtolower($brandName)]);
-            $bRow = $bStmt->fetch(PDO::FETCH_ASSOC);
-            if ($bRow) $brandId = (int)$bRow['id'];
+        // Resolve Brand IDs (supports single primary brand + multiple brand_ids)
+        self::ensureProductBrandsTable($db);
+        $brandIds = [];
+        $brandNamesToLookup = [];
+        if (!empty($data['brand_ids']) && is_array($data['brand_ids'])) {
+            foreach ($data['brand_ids'] as $bid) {
+                $bInt = (int)$bid;
+                if ($bInt > 0) $brandIds[$bInt] = $bInt;
+            }
         }
+        if (!empty($data['brands']) && is_array($data['brands'])) {
+            foreach ($data['brands'] as $bItem) {
+                if (is_numeric($bItem)) {
+                    $bInt = (int)$bItem;
+                    if ($bInt > 0) $brandIds[$bInt] = $bInt;
+                } else {
+                    $bName = strtolower(trim((string)$bItem));
+                    if ($bName !== '') $brandNamesToLookup[$bName] = $bName;
+                }
+            }
+        }
+        if (!empty($data['brand_id'])) {
+            $bInt = (int)$data['brand_id'];
+            if ($bInt > 0 && !isset($brandIds[$bInt])) $brandIds[$bInt] = $bInt;
+        }
+        if (!empty($data['brand'])) {
+            $bName = strtolower(trim((string)$data['brand']));
+            if ($bName !== '') $brandNamesToLookup[$bName] = $bName;
+        }
+        if (!empty($brandNamesToLookup)) {
+            $bNames = array_values($brandNamesToLookup);
+            $bPh = implode(',', array_fill(0, count($bNames), '?'));
+            $bStmt = $db->prepare("SELECT id FROM brands WHERE LOWER(name) IN ({$bPh}) OR LOWER(slug) IN ({$bPh})");
+            $bStmt->execute(array_merge($bNames, $bNames));
+            foreach ($bStmt->fetchAll(PDO::FETCH_COLUMN) as $foundBid) {
+                $bInt = (int)$foundBid;
+                if ($bInt > 0) $brandIds[$bInt] = $bInt;
+            }
+        }
+        $brandIds = array_values($brandIds);
+        $brandId = !empty($brandIds) ? (int)$brandIds[0] : null;
 
         // Generate or clean SKU
         $sku = trim($data['sku'] ?? '');
@@ -1068,6 +1118,17 @@ class Product extends Model
 
             $productId = (int)$db->lastInsertId();
 
+            // Batch link brands (1 query)
+            if (!empty($brandIds)) {
+                $bPh = implode(', ', array_fill(0, count($brandIds), '(?, ?)'));
+                $bVals = [];
+                foreach ($brandIds as $bid) {
+                    $bVals[] = $productId;
+                    $bVals[] = $bid;
+                }
+                $db->prepare("INSERT IGNORE INTO product_brands (product_id, brand_id) VALUES {$bPh}")->execute($bVals);
+            }
+
             // Batch link collections (1 query)
             if (!empty($colIds)) {
                 $cPh = implode(', ', array_fill(0, count($colIds), '(?, ?)'));
@@ -1146,18 +1207,50 @@ class Product extends Model
 
         $name = $title;
 
-        // Resolve Brand ID
-        $brandId = !empty($data['brand_id']) ? (int)$data['brand_id'] : null;
-        if (!$brandId && !empty($data['brand'])) {
-            $brandName = trim($data['brand']);
-            $bStmt = $db->prepare("SELECT id FROM brands WHERE LOWER(name) = ? OR LOWER(slug) = ? LIMIT 1");
-            $bStmt->execute([strtolower($brandName), strtolower($brandName)]);
-            $bRow = $bStmt->fetch(PDO::FETCH_ASSOC);
-            if ($bRow) $brandId = (int)$bRow['id'];
+        // Resolve Brand IDs (supports single primary brand + multiple brand_ids)
+        self::ensureProductBrandsTable($db);
+        $shouldSyncBrands = isset($data['brand_ids']) || isset($data['brands']) || isset($data['brand_id']) || isset($data['brand']);
+        $brandIds = [];
+        if ($shouldSyncBrands) {
+            $brandNamesToLookup = [];
+            if (isset($data['brand_ids']) && is_array($data['brand_ids'])) {
+                foreach ($data['brand_ids'] as $bid) {
+                    $bInt = (int)$bid;
+                    if ($bInt > 0) $brandIds[$bInt] = $bInt;
+                }
+            }
+            if (isset($data['brands']) && is_array($data['brands'])) {
+                foreach ($data['brands'] as $bItem) {
+                    if (is_numeric($bItem)) {
+                        $bInt = (int)$bItem;
+                        if ($bInt > 0) $brandIds[$bInt] = $bInt;
+                    } else {
+                        $bName = strtolower(trim((string)$bItem));
+                        if ($bName !== '') $brandNamesToLookup[$bName] = $bName;
+                    }
+                }
+            }
+            if (!empty($data['brand_id'])) {
+                $bInt = (int)$data['brand_id'];
+                if ($bInt > 0 && !isset($brandIds[$bInt])) $brandIds[$bInt] = $bInt;
+            }
+            if (empty($brandIds) && !empty($data['brand'])) {
+                $bName = strtolower(trim((string)$data['brand']));
+                if ($bName !== '') $brandNamesToLookup[$bName] = $bName;
+            }
+            if (!empty($brandNamesToLookup)) {
+                $bNames = array_values($brandNamesToLookup);
+                $bPh = implode(',', array_fill(0, count($bNames), '?'));
+                $bStmt = $db->prepare("SELECT id FROM brands WHERE LOWER(name) IN ({$bPh}) OR LOWER(slug) IN ({$bPh})");
+                $bStmt->execute(array_merge($bNames, $bNames));
+                foreach ($bStmt->fetchAll(PDO::FETCH_COLUMN) as $foundBid) {
+                    $bInt = (int)$foundBid;
+                    if ($bInt > 0) $brandIds[$bInt] = $bInt;
+                }
+            }
+            $brandIds = array_values($brandIds);
         }
-        if (!$brandId) {
-            $brandId = $existing['brand_id'] ?? null;
-        }
+        $brandId = !empty($brandIds) ? (int)$brandIds[0] : ($existing['brand_id'] ?? null);
 
         $sku = !empty($data['sku']) ? trim($data['sku']) : ($existing['sku'] ?? '');
         $slug = !empty($data['slug']) ? trim($data['slug']) : ($existing['slug'] ?? '');
@@ -1371,6 +1464,20 @@ class Product extends Model
                 }
             }
 
+            // Update brand links in 1 DELETE + 1 batch INSERT
+            if ($shouldSyncBrands) {
+                $db->prepare("DELETE FROM product_brands WHERE product_id = ?")->execute([$intId]);
+                if (!empty($brandIds)) {
+                    $bPh = implode(', ', array_fill(0, count($brandIds), '(?, ?)'));
+                    $bVals = [];
+                    foreach ($brandIds as $bid) {
+                        $bVals[] = $intId;
+                        $bVals[] = $bid;
+                    }
+                    $db->prepare("INSERT IGNORE INTO product_brands (product_id, brand_id) VALUES {$bPh}")->execute($bVals);
+                }
+            }
+
             // Update collection links in 1 DELETE + 1 batch INSERT
             if ($shouldSyncCols) {
                 $db->prepare("DELETE FROM product_collections WHERE product_id = ?")->execute([$intId]);
@@ -1505,6 +1612,8 @@ class Product extends Model
             }
 
             // Delete dependencies
+            self::ensureProductBrandsTable($db);
+            $db->prepare("DELETE FROM product_brands WHERE product_id = ?")->execute([$intId]);
             $db->prepare("DELETE FROM product_collections WHERE product_id = ?")->execute([$intId]);
             $db->prepare("DELETE FROM product_variants WHERE product_id = ?")->execute([$intId]);
             $db->prepare("DELETE FROM product_images WHERE product_id = ?")->execute([$intId]);
@@ -2088,6 +2197,89 @@ class Product extends Model
             return $results;
         } catch (\Exception $e) {
             error_log("Product::getFrequentlyBoughtProducts error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Ensure product_brands pivot table exists and is backfilled from products.brand_id
+     */
+    public static function ensureProductBrandsTable(PDO $db): bool
+    {
+        static $verified = false;
+        if ($verified) return true;
+
+        try {
+            $chk = $db->query("SHOW TABLES LIKE 'product_brands'");
+            if ($chk && $chk->fetchColumn()) {
+                $verified = true;
+                return true;
+            }
+
+            $db->exec("CREATE TABLE IF NOT EXISTS `product_brands` (
+                `product_id` INT NOT NULL,
+                `brand_id` INT NOT NULL,
+                `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`product_id`, `brand_id`),
+                KEY `idx_pb_brand_id` (`brand_id`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+
+            $db->exec("INSERT IGNORE INTO `product_brands` (`product_id`, `brand_id`)
+                       SELECT `id`, `brand_id` FROM `products` WHERE `brand_id` IS NOT NULL AND `brand_id` > 0");
+
+            $verified = true;
+            return true;
+        } catch (\Exception $e) {
+            error_log("Product::ensureProductBrandsTable error: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Get all brand IDs assigned to a product
+     */
+    public static function getBrandIds($productId)
+    {
+        $db = self::getDB();
+        if (!$db || empty($productId)) return [];
+        try {
+            self::ensureProductBrandsTable($db);
+            $stmt = $db->prepare("SELECT brand_id FROM product_brands WHERE product_id = ?");
+            $stmt->execute([(int)$productId]);
+            $ids = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+            if (empty($ids)) {
+                $pStmt = $db->prepare("SELECT brand_id FROM products WHERE id = ? LIMIT 1");
+                $pStmt->execute([(int)$productId]);
+                $primary = (int)$pStmt->fetchColumn();
+                if ($primary > 0) $ids[] = $primary;
+            }
+            return array_values(array_unique(array_filter($ids)));
+        } catch (\Exception $e) {
+            error_log("Product::getBrandIds error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Get all brand records assigned to a product
+     */
+    public static function getProductBrands($productId)
+    {
+        $db = self::getDB();
+        if (!$db || empty($productId)) return [];
+        try {
+            self::ensureProductBrandsTable($db);
+            $stmt = $db->prepare("
+                SELECT b.id, b.name, b.slug
+                FROM brands b
+                WHERE b.id = (SELECT p.brand_id FROM products p WHERE p.id = ? LIMIT 1)
+                   OR EXISTS (SELECT 1 FROM product_brands pb WHERE pb.product_id = ? AND pb.brand_id = b.id)
+                ORDER BY b.sort_order ASC, b.name ASC
+            ");
+            $stmt->execute([(int)$productId, (int)$productId]);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            error_log("Product::getProductBrands error: " . $e->getMessage());
             return [];
         }
     }
