@@ -59,27 +59,21 @@ include dirname(__DIR__) . '/includes/header.php';
   <!-- Card 2: Shipping Rates & Thresholds -->
   <div class="admin-card" style="margin-bottom: 24px;">
     <div class="admin-card-header">
-      <h2 style="font-size: 1.15rem; font-weight: 700; color: #1e293b; margin: 0;">Shipping Rates &amp; Free Shipping</h2>
+      <h2 style="font-size: 1.15rem; font-weight: 700; color: #1e293b; margin: 0;">Shipping Rates</h2>
     </div>
     <div class="admin-card-body" style="padding: 24px;">
       
-      <div class="admin-form-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px;">
+      <div class="admin-form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
         <div class="admin-form-group">
           <label class="admin-form-label" for="standard_shipping_rate">Standard Shipping Rate ($)</label>
-          <input type="number" step="0.01" min="0" class="admin-form-input" id="standard_shipping_rate" name="standard_shipping_rate" value="<?= htmlspecialchars($settings['standard_shipping_rate'] ?? '5.99') ?>">
-          <small style="color: #64748b; font-size: 0.775rem;">Ground shipping fee for orders below threshold.</small>
+          <input type="number" step="0.01" min="0" class="admin-form-input" id="standard_shipping_rate" name="standard_shipping_rate" value="<?= htmlspecialchars($settings['standard_shipping_rate'] ?? '7.00') ?>">
+          <small style="color: #64748b; font-size: 0.775rem;">Standard shipping fee (3 to 5 business days).</small>
         </div>
 
         <div class="admin-form-group">
           <label class="admin-form-label" for="express_shipping_rate">Express Priority Rate ($)</label>
-          <input type="number" step="0.01" min="0" class="admin-form-input" id="express_shipping_rate" name="express_shipping_rate" value="<?= htmlspecialchars($settings['express_shipping_rate'] ?? '14.99') ?>">
-          <small style="color: #64748b; font-size: 0.775rem;">Expedited priority dispatch shipping fee.</small>
-        </div>
-
-        <div class="admin-form-group">
-          <label class="admin-form-label" for="free_shipping_threshold">Free Shipping Threshold ($)</label>
-          <input type="number" step="0.01" min="0" class="admin-form-input" id="free_shipping_threshold" name="free_shipping_threshold" value="<?= htmlspecialchars($settings['free_shipping_threshold'] ?? '150.00') ?>">
-          <small style="color: #64748b; font-size: 0.775rem;">Orders with subtotal above this get free shipping.</small>
+          <input type="number" step="0.01" min="0" class="admin-form-input" id="express_shipping_rate" name="express_shipping_rate" value="<?= htmlspecialchars($settings['express_shipping_rate'] ?? '14.00') ?>">
+          <small style="color: #64748b; font-size: 0.775rem;">Express shipping fee (1 to 3 business days).</small>
         </div>
       </div>
 

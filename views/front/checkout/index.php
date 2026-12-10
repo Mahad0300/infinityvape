@@ -14,13 +14,12 @@ $cartItems = !empty($cart) ? $cart : [];
 $subtotal = (float)($totals['subtotal'] ?? 0);
 $itemCount = (int)($totals['count'] ?? 0);
 $taxRate = $taxRate ?? 4.50;
-$standardShipping = $standardShipping ?? 5.99;
-$expressShipping = $expressShipping ?? 14.99;
-$freeShippingThreshold = $freeShippingThreshold ?? 150.00;
+$standardShipping = $standardShipping ?? 7.00;
+$expressShipping = $expressShipping ?? 14.00;
 $testCheckoutEnabled = !empty($testCheckoutEnabled);
 
-$isFreeShipping = ($subtotal >= $freeShippingThreshold);
-$initialShippingFee = $isFreeShipping ? 0.00 : $standardShipping;
+$isFreeShipping = false;
+$initialShippingFee = $standardShipping;
 $discountVal = (float)($discountAmount ?? 0);
 $taxVal = (float)($taxAmount ?? round(max(0, $subtotal - $discountVal) * ($taxRate / 100), 2));
 $totalVal = (float)($grandTotal ?? round(max(0, $subtotal - $discountVal) + $initialShippingFee + $taxVal, 2));
@@ -117,7 +116,7 @@ $loggedUser = $currentUser ?? null;
                 <span class="field-error-msg">Please enter a valid email address.</span>
               </div>
               <div class="form-checkbox-wrap">
-                <input type="checkbox" id="newsletterOptIn" name="newsletter" class="form-checkbox" checked>
+                <input type="checkbox" id="newsletterOptIn" name="newsletter" class="form-checkbox">
                 <label for="newsletterOptIn" class="checkbox-label">Keep me updated with exclusive deals, restocks, and vaping news</label>
               </div>
             </div>
@@ -227,16 +226,13 @@ $loggedUser = $currentUser ?? null;
               </div>
 
               <div class="form-checkbox-wrap">
-                <input type="checkbox" id="saveAddressInfo" name="saveAddress" class="form-checkbox" checked>
+                <input type="checkbox" id="saveAddressInfo" name="saveAddress" class="form-checkbox">
                 <label for="saveAddressInfo" class="checkbox-label">Save this shipping information for next time</label>
               </div>
             </div>
           </div>
 
-          <!-- STEP 3: Shipping Method (hidden while test checkout is on; default rate stays in the total) -->
-          <?php if ($testCheckoutEnabled): ?>
-            <input type="radio" name="shippingMethod" value="<?= $isFreeShipping ? '0.00' : number_format($standardShipping, 2, '.', '') ?>" data-name="Standard Ground Shipping" checked hidden>
-          <?php else: ?>
+          <!-- STEP 3: Shipping Method -->
           <div class="checkout-section-card">
             <div class="checkout-section-header">
               <div class="section-step-num">3</div>
@@ -248,10 +244,10 @@ $loggedUser = $currentUser ?? null;
                 
                 <!-- Standard Shipping -->
                 <label class="shipping-method-option active" for="shipMethodStandard">
-                  <input type="radio" name="shippingMethod" id="shipMethodStandard" value="<?= $isFreeShipping ? '0.00' : number_format($standardShipping, 2, '.', '') ?>" data-name="Standard Ground Shipping" checked>
+                  <input type="radio" name="shippingMethod" id="shipMethodStandard" value="<?= $isFreeShipping ? '0.00' : number_format($standardShipping, 2, '.', '') ?>" data-name="Standard" checked>
                   <div class="shipping-method-details">
-                    <span class="shipping-method-name">Standard Ground Shipping <?= $isFreeShipping ? '(Free Threshold Met)' : '' ?></span>
-                    <span class="shipping-method-estimate">3 - 5 Business Days • Tracking &amp; Adult Signature Included</span>
+                    <span class="shipping-method-name">Standard <?= $isFreeShipping ? '(Free Threshold Met)' : '' ?></span>
+                    <span class="shipping-method-estimate">3 to 5 business days</span>
                   </div>
                   <span class="shipping-method-price <?= $isFreeShipping ? 'text-success' : '' ?>">
                     <?= $isFreeShipping ? 'FREE' : '$' . number_format($standardShipping, 2) ?>
@@ -260,145 +256,31 @@ $loggedUser = $currentUser ?? null;
 
                 <!-- Express Shipping -->
                 <label class="shipping-method-option" for="shipMethodExpress">
-                  <input type="radio" name="shippingMethod" id="shipMethodExpress" value="<?= number_format($expressShipping, 2, '.', '') ?>" data-name="Express Priority Delivery">
+                  <input type="radio" name="shippingMethod" id="shipMethodExpress" value="<?= number_format($expressShipping, 2, '.', '') ?>" data-name="Express">
                   <div class="shipping-method-details">
-                    <span class="shipping-method-name">Express Priority Delivery</span>
-                    <span class="shipping-method-estimate">1 - 2 Business Days • Fast Priority Dispatch</span>
+                    <span class="shipping-method-name">Express</span>
+                    <span class="shipping-method-estimate">1 to 3 business days</span>
                   </div>
                   <span class="shipping-method-price">$<?= number_format($expressShipping, 2) ?></span>
-                </label>
-
-                <!-- In Store Pickup -->
-                <label class="shipping-method-option" for="shipMethodPickup">
-                  <input type="radio" name="shippingMethod" id="shipMethodPickup" value="0.00" data-name="In-Store Pickup">
-                  <div class="shipping-method-details">
-                    <span class="shipping-method-name">Free In-Store Pickup (Oklahoma City)</span>
-                    <span class="shipping-method-estimate">Ready within 2 hours • 10800 S Penn Ave</span>
-                  </div>
-                  <span class="shipping-method-price text-success">FREE</span>
                 </label>
 
               </div>
             </div>
           </div>
-          <?php endif; ?>
 
-          <!-- Payment Method stays hidden while test checkout is on -->
+          <!-- Age Verification & Place Order (Payment tabs hidden for direct order placement) -->
           <div class="checkout-section-card">
-            <?php if (!$testCheckoutEnabled): ?>
-            <div class="checkout-section-header">
-              <div class="section-step-num">4</div>
-              <h2 class="section-step-title">Payment Method</h2>
-              <span class="encrypted-badge">
-                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-                </svg>
-                256-Bit Encrypted
-              </span>
-            </div>
-
             <div class="checkout-section-body">
-              
-              <!-- Payment Method Selection Tabs / Radios -->
-              <div class="payment-tabs-group">
-                
-                <!-- Credit Card Option -->
-                <div class="payment-tab-item active" id="tabCreditCard">
-                  <label class="payment-tab-header" for="paymentRadioCC">
-                    <input type="radio" name="paymentType" id="paymentRadioCC" value="credit_card" checked>
-                    <span class="payment-tab-title">
-                      <?= $testCheckoutEnabled ? 'Credit / Debit Card (Sandbox Test Mode)' : 'Credit / Debit Card' ?>
-                    </span>
-                    <div class="payment-card-logos">
-                      <img src="assets/images/visa.webp" alt="Visa" loading="lazy">
-                      <img src="assets/images/mastercard.webp" alt="Mastercard" loading="lazy">
-                      <img src="assets/images/american-express.webp" alt="Amex" loading="lazy">
-                      <img src="assets/images/discover.webp" alt="Discover" loading="lazy">
-                    </div>
-                  </label>
-
-                  <!-- Card Details Fields -->
-                  <div class="payment-tab-content" id="contentCreditCard">
-                    <?php if ($testCheckoutEnabled): ?>
-                      <p style="font-size: 0.825rem; color: #059669; background: #ecfdf5; padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-weight: 600;">
-                        ✓ Test Sandbox is active. Any 16-digit card or test number will be approved without charging.
-                      </p>
-                    <?php endif; ?>
-                    <div class="form-group">
-                      <label for="ccNumber" class="form-label">Card Number <span class="required-star">*</span></label>
-                      <div class="input-with-icon">
-                        <input type="text" id="ccNumber" name="cardNumber" class="form-input" placeholder="4242 •••• •••• 4242" value="<?= $testCheckoutEnabled ? '4242 4242 4242 4242' : '' ?>" maxlength="19" autocomplete="cc-number">
-                        <svg class="input-icon-right" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect>
-                          <line x1="1" y1="10" x2="23" y2="10"></line>
-                        </svg>
-                      </div>
-                      <span class="field-error-msg">Please enter a valid card number.</span>
-                    </div>
-
-                    <div class="form-group">
-                      <label for="ccName" class="form-label">Name on Card <span class="required-star">*</span></label>
-                      <input type="text" id="ccName" name="cardName" class="form-input" placeholder="Cardholder Name" value="<?= $testCheckoutEnabled ? 'Test Shopper' : '' ?>" autocomplete="cc-name">
-                      <span class="field-error-msg">Please enter the name on your card.</span>
-                    </div>
-
-                    <div class="form-row form-row-2">
-                      <div class="form-group">
-                        <label for="ccExpiry" class="form-label">Expiration Date <span class="required-star">*</span></label>
-                        <input type="text" id="ccExpiry" name="cardExpiry" class="form-input" placeholder="MM / YY" value="<?= $testCheckoutEnabled ? '12/28' : '' ?>" maxlength="7" autocomplete="cc-exp">
-                        <span class="field-error-msg">Valid MM/YY required.</span>
-                      </div>
-                      <div class="form-group">
-                        <label for="ccCvc" class="form-label">Security Code (CVV) <span class="required-star">*</span></label>
-                        <div class="input-with-icon">
-                          <input type="password" id="ccCvc" name="cardCvc" class="form-input" placeholder="CVC" value="<?= $testCheckoutEnabled ? '123' : '' ?>" maxlength="4" autocomplete="cc-csc">
-                          <svg class="input-icon-right" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#888" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="16" x2="12" y2="12"></line>
-                            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-                          </svg>
-                        </div>
-                        <span class="field-error-msg">3 or 4 digits.</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Apple Pay Option -->
-                <div class="payment-tab-item" id="tabApplePay">
-                  <label class="payment-tab-header" for="paymentRadioApple">
-                    <input type="radio" name="paymentType" id="paymentRadioApple" value="apple_pay">
-                    <span class="payment-tab-title">Apple Pay / Express Wallet</span>
-                    <div class="payment-card-logos">
-                      <img src="assets/images/apple-pay.webp" alt="Apple Pay" loading="lazy">
-                    </div>
-                  </label>
-                  <div class="payment-tab-content" id="contentApplePay" style="display: none;">
-                    <div class="express-wallet-box">
-                      <p>You will authenticate seamlessly with Apple Touch ID, Face ID, or your Wallet upon clicking Place Order.</p>
-                      <button type="button" class="btn-apple-pay-quick" id="btnApplePayQuick">
-                        <span>Pay with</span>
-                        <img src="assets/images/apple-pay.webp" alt="Apple Pay" height="20">
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-              </div>
-            <?php else: ?>
-            <div class="checkout-section-body">
-            <?php endif; ?>
 
               <!-- Age Verification & Legal Agreement -->
-              <div class="checkout-age-agreement" style="margin-top: 24px;">
+              <div class="checkout-age-agreement" style="margin-top: 0; background: transparent; border: none; padding: 4px 0 8px;">
                 <div class="form-checkbox-wrap">
-                  <input type="checkbox" id="ageVerificationCheck" name="ageVerification" class="form-checkbox" required checked>
+                  <input type="checkbox" id="ageVerificationCheck" name="ageVerification" class="form-checkbox" required>
                   <label for="ageVerificationCheck" class="checkbox-label">
                     <strong>Age Verification Agreement:</strong> I certify that I am at least <strong>21 years of age</strong> (or the legal smoking age in my jurisdiction) and agree to Infinity Vape Shop's <a href="<?= url('page/terms-and-conditions') ?>" target="_blank" class="link-highlight">Terms &amp; Conditions</a> and <a href="<?= url('page/privacy-policy') ?>" target="_blank" class="link-highlight">Privacy Policy</a>.
                   </label>
                 </div>
-                <span class="field-error-msg" id="ageErrorMsg" style="display: none;">You must confirm you are 21+ to proceed.</span>
+                <span class="field-error-msg" id="ageErrorMsg" style="display: none; margin-top: 10px; padding: 8px 12px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 6px; color: #dc2626; font-size: 0.85rem; font-weight: 600;">You must confirm you are 21+ to proceed.</span>
               </div>
 
               <!-- Submit Place Order Button -->
@@ -493,7 +375,7 @@ $loggedUser = $currentUser ?? null;
             </div>
 
             <div class="summary-calc-row">
-              <span class="calc-label">Shipping (<span id="selectedShippingLabel"><?= $isFreeShipping ? 'Free Ground' : 'Standard Ground' ?></span>)</span>
+              <span class="calc-label">Shipping (<span id="selectedShippingLabel"><?= $isFreeShipping ? 'Free Standard' : 'Standard' ?></span>)</span>
               <span class="calc-val <?= $initialShippingFee == 0 ? 'text-success' : '' ?>" id="checkoutShippingFee">
                 <?= $initialShippingFee == 0 ? 'FREE' : '$' . number_format($initialShippingFee, 2) ?>
               </span>
@@ -512,30 +394,6 @@ $loggedUser = $currentUser ?? null;
                 <span class="total-currency-note">USD</span>
               </div>
               <span class="total-calc-val" id="checkoutGrandTotal">$<?= number_format($totalVal, 2) ?></span>
-            </div>
-          </div>
-
-          <!-- Customer Service / Guarantee Badges -->
-          <div class="checkout-guarantee-box">
-            <div class="guarantee-item">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                <circle cx="12" cy="10" r="3"></circle>
-              </svg>
-              <span>Discreet &amp; Secure Packaging</span>
-            </div>
-            <div class="guarantee-item">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                <polyline points="22 4 12 14.01 9 11.01"></polyline>
-              </svg>
-              <span>100% Authentic Vapor Gear</span>
-            </div>
-            <div class="guarantee-item">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M15.05 5A5 5 0 0 1 19 8.95M15.05 1A9 9 0 0 1 23 8.94m-1 7.98v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
-              </svg>
-              <span>Support: <?= htmlspecialchars($settings['site_phone'] ?? '(800) 555-VAPE') ?></span>
             </div>
           </div>
 
@@ -558,23 +416,7 @@ $loggedUser = $currentUser ?? null;
       </svg>
     </div>
     <h2 class="success-title">Thank You For Your Order!</h2>
-    <p class="success-order-num">Order Confirmation: <strong id="modalOrderNumber">#INF-104825</strong></p>
-    <p class="success-message">A confirmation receipt and order details have been saved in our database. We are packing your order right now!</p>
-    
-    <div class="success-details-card">
-      <div class="success-row">
-        <span>Payment Method:</span>
-        <strong id="modalPaymentType">Credit Card (Sandbox / Direct Test)</strong>
-      </div>
-      <div class="success-row">
-        <span>Delivery Method:</span>
-        <strong id="modalDeliveryEstimate">Standard Ground Shipping</strong>
-      </div>
-      <div class="success-row">
-        <span>Total Paid:</span>
-        <strong class="text-success" id="modalTotalPaid">$0.00</strong>
-      </div>
-    </div>
+    <p class="success-order-num" style="margin-bottom: 24px;">Order Confirmation: <strong id="modalOrderNumber">#INF-104825</strong></p>
 
     <div class="success-actions">
       <a href="<?= url() ?>" class="btn-success-home">BACK TO HOME</a>

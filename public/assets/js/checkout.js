@@ -68,10 +68,9 @@ document.addEventListener('DOMContentLoaded', function () {
   const summaryTotalsList = document.querySelector('.summary-totals-list');
   let currentSubtotal = summaryTotalsList && summaryTotalsList.dataset.subtotal ? parseFloat(summaryTotalsList.dataset.subtotal) : 0;
   let taxRate = summaryTotalsList && summaryTotalsList.dataset.taxRate ? (parseFloat(summaryTotalsList.dataset.taxRate) / 100) : 0.045;
-  let freeThreshold = summaryTotalsList && summaryTotalsList.dataset.freeThreshold ? parseFloat(summaryTotalsList.dataset.freeThreshold) : 150.00;
   let currentDiscount = 0;
-  let currentShipping = (currentSubtotal >= freeThreshold) ? 0.00 : 5.99;
-  let selectedMethodName = (currentSubtotal >= freeThreshold) ? 'Free Ground Shipping' : 'Standard Ground Shipping';
+  let currentShipping = 7.00;
+  let selectedMethodName = 'Standard';
 
   // Check initial active radio
   const activeShippingRadio = document.querySelector('input[name="shippingMethod"]:checked');
@@ -83,12 +82,7 @@ document.addEventListener('DOMContentLoaded', function () {
   // 1. Recalculate Totals Helper
   function recalculateCheckout() {
     const discountedSubtotal = Math.max(0, currentSubtotal - currentDiscount);
-
-    // Auto free shipping if threshold met and not pickup
-    let effectiveShipping = currentShipping;
-    if (currentSubtotal >= freeThreshold && selectedMethodName.indexOf('Express') === -1 && selectedMethodName.indexOf('Pickup') === -1) {
-      effectiveShipping = 0.00;
-    }
+    const effectiveShipping = currentShipping;
 
     const calculatedTax = Math.round(discountedSubtotal * taxRate * 100) / 100;
     const finalTotal = Math.round((discountedSubtotal + effectiveShipping + calculatedTax) * 100) / 100;
@@ -256,6 +250,14 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   // 6. Submit Order Handler
+  const ageVerifyInput = document.getElementById('ageVerificationCheck');
+  const ageVerifyError = document.getElementById('ageErrorMsg');
+  if (ageVerifyInput && ageVerifyError) {
+    ageVerifyInput.addEventListener('change', function () {
+      if (this.checked) ageVerifyError.style.display = 'none';
+    });
+  }
+
   if (btnPlaceOrder) {
     btnPlaceOrder.addEventListener('click', function (e) {
       e.preventDefault();

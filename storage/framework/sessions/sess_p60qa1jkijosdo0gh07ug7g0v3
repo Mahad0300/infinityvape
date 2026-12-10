@@ -1,0 +1,5 @@
+cart|a:0:{}_csrf_token|s:64:"ab60e2a545fad5714749612921178c49de9a7ad919946eccd79be0b3f54dfe7e";_flash|a:0:{}admin_user|a:7:{s:2:"id";i:1;s:4:"name";s:11:"Super Admin";s:10:"first_name";s:5:"Super";s:9:"last_name";s:5:"Admin";s:5:"email";s:17:"admin@newvape.com";s:4:"role";s:10:"superadmin";s:12:"logged_in_at";i:1796939788;}product_breadcrumb_parent|a:1:{i:61;a:2:{s:4:"name";s:16:"Disposable Vapes";s:4:"slug";s:16:"disposable-vapes";}}last_order|a:14:{s:8:"order_id";i:13;s:12:"order_number";s:6:"104828";s:13:"customer_name";s:25:"Test First Last Last Name";s:5:"email";s:14:"test@gmail.com";s:5:"phone";s:10:"8798798798";s:5:"total";s:6:"$21.10";s:8:"subtotal";s:6:"$13.49";s:8:"shipping";s:5:"$7.00";s:3:"tax";s:5:"$0.61";s:8:"discount";s:5:"$0.00";s:14:"payment_method";s:11:"Credit Card";s:15:"delivery_method";s:8:"Standard";s:16:"shipping_address";s:113:"Test First Last Last Name
+Test Street Address, Test Apartment
+Test City, LA 74200
+United States
+Phone: 8798798798";s:4:"date";s:26:"December 11, 2026 03:11 AM";}

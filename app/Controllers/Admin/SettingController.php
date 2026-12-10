@@ -46,7 +46,6 @@ class SettingController extends AdminController
         $allowedKeys = [
             'test_checkout_enabled'   => 'checkout',
             'tax_rate_percent'        => 'checkout',
-            'free_shipping_threshold' => 'shipping',
             'standard_shipping_rate'  => 'shipping',
             'express_shipping_rate'   => 'shipping',
             'site_name'               => 'general',
