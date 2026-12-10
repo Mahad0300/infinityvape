@@ -169,6 +169,10 @@ class AccountController extends Controller
             $insert->execute([$firstName, $lastName, $email, $passwordHash, $phone]);
             $newId = (int)$db->lastInsertId();
 
+            // Link any previous guest orders placed with this email to the new account
+            $linkOrders = $db->prepare("UPDATE orders SET user_id = ? WHERE user_id IS NULL AND LOWER(customer_email) = LOWER(?)");
+            $linkOrders->execute([$newId, $email]);
+
             // Auto-login the new user
             $newUser = [
                 'id'           => $newId,

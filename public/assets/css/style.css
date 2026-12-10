@@ -15489,3 +15489,54 @@ body.cart-drawer-open {
   transform: rotate(180deg);
   color: var(--color-accent-orange);
 }
+
+/* Mobile Responsive Fix for Customer Dashboard & Order History Table */
+.dashboard-content-main,
+.dash-tab-pane {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dash-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  .account-dashboard-main {
+    overflow-x: hidden;
+  }
+
+  .dashboard-hero-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    padding: 22px 18px;
+  }
+
+  .dashboard-hero-actions {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .dashboard-grid-layout {
+    grid-template-columns: 1fr !important;
+  }
+
+  .dash-pane-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .dash-orders-table {
+    min-width: 540px;
+  }
+
+  .dash-orders-table th,
+  .dash-orders-table td {
+    white-space: nowrap;
+    padding: 12px 10px;
+  }
+}

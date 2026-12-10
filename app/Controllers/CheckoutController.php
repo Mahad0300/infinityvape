@@ -407,10 +407,17 @@ class CheckoutController extends Controller
             $nextId = ((int) $stmtMax->fetchColumn()) + 1;
             $orderNumber = (string) (104820 + $nextId);
 
-            // User ID if logged in
+            // User ID if logged in; otherwise link to existing customer account matching email
             $userId = null;
             if (class_exists('\App\Core\CustomerAuth') && \App\Core\CustomerAuth::check()) {
                 $userId = \App\Core\CustomerAuth::id();
+            } elseif (!empty($email)) {
+                $uStmt = $db->prepare("SELECT id FROM users WHERE LOWER(email) = LOWER(?) AND role = 'customer' LIMIT 1");
+                $uStmt->execute([$email]);
+                $existingUserId = $uStmt->fetchColumn();
+                if ($existingUserId) {
+                    $userId = (int) $existingUserId;
+                }
             }
 
             // No card is charged in test checkout, so payment stays pending until a real payment is recorded.

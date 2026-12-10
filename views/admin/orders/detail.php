@@ -95,12 +95,14 @@ $shippingAddr = !empty($order['shipping_address']) ? $order['shipping_address'] 
                   $linePrice = (float)($it['price_at_purchase'] ?? 0);
                   $lineQty = (int)($it['quantity'] ?? 1);
                   $lineTotal = '$' . number_format($linePrice * $lineQty, 2);
-                  $pImg = !empty($it['featured_image']) ? asset($it['featured_image']) : asset('assets/images/product-1.webp');
+                  $pImg = (!empty($it['featured_image']) && $it['featured_image'] !== 'assets/images/vape-image.webp')
+                    ? asset($it['featured_image'])
+                    : asset('assets/images/no-image.svg');
                 ?>
                 <tr>
                   <td>
                     <div class="table-product-cell">
-                      <img src="<?= $pImg ?>" alt="<?= htmlspecialchars($it['product_title']) ?>" class="table-product-thumb" onerror="this.onerror=null;this.src='<?= asset('assets/images/vape-image.webp') ?>';">
+                      <img src="<?= $pImg ?>" alt="<?= htmlspecialchars($it['product_title']) ?>" class="table-product-thumb" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';">
                       <div class="table-product-info">
                         <span class="table-product-title"><?= htmlspecialchars($it['product_title']) ?></span>
                         <?php if (!empty($it['variant_name'])): ?>

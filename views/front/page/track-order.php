@@ -191,10 +191,12 @@ include dirname(__DIR__) . '/includes/header.php';
                 <h4 style="margin:0 0 12px; font-size:14px; color:#334155; font-weight:600;">Items in this Shipment</h4>
                 <div style="display:flex; flex-direction:column; gap:10px;">
                   <?php foreach ($tracking_result['items'] as $item): 
-                    $pImg = !empty($item['featured_image']) ? asset($item['featured_image']) : asset('assets/images/product-1.webp');
+                    $pImg = (!empty($item['featured_image']) && $item['featured_image'] !== 'assets/images/vape-image.webp')
+                      ? asset($item['featured_image'])
+                      : asset('assets/images/no-image.svg');
                   ?>
                     <div style="display:flex; align-items:center; gap:12px; padding:8px 0; border-bottom:1px solid #f1f5f9;">
-                      <img src="<?= $pImg ?>" alt="<?= htmlspecialchars(image_alt_from_path($pImg, $item['product_title'])) ?>" style="width:42px; height:42px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0;" onerror="this.src='<?= asset('assets/images/vape-image.webp') ?>';">
+                      <img src="<?= $pImg ?>" alt="<?= htmlspecialchars(image_alt_from_path($pImg, $item['product_title'])) ?>" style="width:42px; height:42px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0;" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';">
                       <div style="flex:1;">
                         <div style="font-size:13px; font-weight:600; color:#0f172a;"><?= htmlspecialchars($item['product_title']) ?></div>
                         <?php if (!empty($item['variant_name'])): ?>
