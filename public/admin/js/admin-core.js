@@ -311,17 +311,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (pagesContainer) {
           pagesContainer.innerHTML = '';
-          for (let p = 1; p <= totalPages; p++) {
+          let pageList = [];
+          if (totalPages <= 7) {
+            for (let p = 1; p <= totalPages; p++) pageList.push(p);
+          } else if (currentPage <= 4) {
+            pageList = [1, 2, 3, 4, 5, '...', totalPages];
+          } else if (currentPage >= totalPages - 3) {
+            pageList = [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+          } else {
+            pageList = [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+          }
+
+          pageList.forEach(item => {
+            if (item === '...') {
+              const dots = document.createElement('span');
+              dots.className = 'page-ellipsis';
+              dots.textContent = '...';
+              dots.style.cssText = 'padding: 0 6px; color: #94a3b8; font-weight: 600; user-select: none; display: inline-flex; align-items: center;';
+              pagesContainer.appendChild(dots);
+              return;
+            }
             const pageBtn = document.createElement('button');
             pageBtn.type = 'button';
-            pageBtn.className = `page-num ${p === currentPage ? 'active' : ''}`;
-            pageBtn.textContent = p;
+            pageBtn.className = `page-num ${item === currentPage ? 'active' : ''}`;
+            pageBtn.textContent = item;
             pageBtn.addEventListener('click', () => {
-              currentPage = p;
+              currentPage = item;
               applyTablePagination();
             });
             pagesContainer.appendChild(pageBtn);
-          }
+          });
         }
       }
     }

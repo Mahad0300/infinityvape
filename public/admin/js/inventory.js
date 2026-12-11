@@ -364,6 +364,8 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   // 5. Client-Side Live Search & Filtering
   // ==========================================================================
+  let currentPage = 1;
+
   if (searchInput) {
     searchInput.addEventListener('input', () => {
       const q = searchInput.value.trim().toLowerCase();
@@ -389,6 +391,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (!q || title.includes(q) || sku.includes(q) || childMatched) {
+          parent.setAttribute('data-search-hidden', '0');
           parent.style.display = '';
           if (q && childMatched) {
             // Auto open parent when search matches child
@@ -398,9 +401,13 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           }
         } else {
+          parent.setAttribute('data-search-hidden', '1');
           parent.style.display = 'none';
         }
       });
+
+      currentPage = 1;
+      if (typeof applyPagination === 'function') applyPagination();
     });
   }
 
@@ -431,31 +438,30 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   // 7. Rows Per Page Pagination
   // ==========================================================================
-  if (rowsPerPageSelect) {
-    let currentPage = 1;
+  function applyPagination() {
+    if (!rowsPerPageSelect) return;
+    const pageSize = parseInt(rowsPerPageSelect.value, 10) || 10;
+    const parentRows = Array.from(document.querySelectorAll('.inv-parent-row')).filter(r => r.getAttribute('data-search-hidden') !== '1');
+    const total = parentRows.length;
+    const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-    function applyPagination() {
-      const pageSize = parseInt(rowsPerPageSelect.value, 10);
-      const parentRows = Array.from(document.querySelectorAll('.inv-parent-row')).filter(r => r.style.display !== 'none');
-      const total = parentRows.length;
-      const totalPages = Math.max(1, Math.ceil(total / pageSize));
+    if (currentPage > totalPages) currentPage = totalPages;
 
-      if (currentPage > totalPages) currentPage = totalPages;
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
 
-      const startIndex = (currentPage - 1) * pageSize;
-      const endIndex = startIndex + pageSize;
+    parentRows.forEach((row, idx) => {
+      const pid = row.getAttribute('data-product-id');
+      const childRows = document.querySelectorAll(`.inv-child-row.group-${pid}`);
 
-      parentRows.forEach((row, idx) => {
-        const pid = row.getAttribute('data-product-id');
-        const childRows = document.querySelectorAll(`.inv-child-row.group-${pid}`);
-
-        if (idx >= startIndex && idx < endIndex) {
-          row.style.display = '';
-        } else {
-          row.style.display = 'none';
-          childRows.forEach(cr => cr.style.display = 'none');
-        }
-      });
+      if (idx >= startIndex && idx < endIndex) {
+        row.style.display = '';
+        childRows.forEach(cr => cr.style.display = '');
+      } else {
+        row.style.display = 'none';
+        childRows.forEach(cr => cr.style.display = 'none');
+      }
+    });
 
       // Update info text
       const infoEl = document.getElementById('invPaginationInfo');
@@ -475,20 +481,40 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (pagesContainer) {
         pagesContainer.innerHTML = '';
-        for (let i = 1; i <= totalPages; i++) {
+        let pageList = [];
+        if (totalPages <= 7) {
+          for (let i = 1; i <= totalPages; i++) pageList.push(i);
+        } else if (currentPage <= 4) {
+          pageList = [1, 2, 3, 4, 5, '...', totalPages];
+        } else if (currentPage >= totalPages - 3) {
+          pageList = [1, '...', totalPages - 4, totalPages - 3, totalPages - 2, totalPages - 1, totalPages];
+        } else {
+          pageList = [1, '...', currentPage - 1, currentPage, currentPage + 1, '...', totalPages];
+        }
+
+        pageList.forEach(item => {
+          if (item === '...') {
+            const dots = document.createElement('span');
+            dots.className = 'page-ellipsis';
+            dots.textContent = '...';
+            dots.style.cssText = 'padding: 0 6px; color: #94a3b8; font-weight: 600; user-select: none; display: inline-flex; align-items: center;';
+            pagesContainer.appendChild(dots);
+            return;
+          }
           const pBtn = document.createElement('button');
           pBtn.type = 'button';
-          pBtn.className = 'page-num' + (i === currentPage ? ' active' : '');
-          pBtn.textContent = i;
+          pBtn.className = 'page-num' + (item === currentPage ? ' active' : '');
+          pBtn.textContent = item;
           pBtn.addEventListener('click', () => {
-            currentPage = i;
+            currentPage = item;
             applyPagination();
           });
           pagesContainer.appendChild(pBtn);
-        }
+        });
       }
     }
 
+  if (rowsPerPageSelect) {
     rowsPerPageSelect.addEventListener('change', () => {
       currentPage = 1;
       applyPagination();

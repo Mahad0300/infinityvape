@@ -4,7 +4,8 @@
   </div>
 
   <!-- Global Admin Core Script -->
-  <script src="<?= asset('admin/js/admin-core.js') ?>"></script>
+  <?php $adminCoreRoot = defined('ROOT_PATH') ? ROOT_PATH : dirname(dirname(__DIR__)); ?>
+  <script src="<?= asset('admin/js/admin-core.js') ?>?v=<?= file_exists($adminCoreRoot . '/public/admin/js/admin-core.js') ? filemtime($adminCoreRoot . '/public/admin/js/admin-core.js') : '1.0.1' ?>"></script>
 
   <!-- Page-Specific Script -->
   <?php 
