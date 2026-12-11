@@ -112,7 +112,7 @@ $targetTs = isset($launch_timestamp) ? (int)$launch_timestamp : strtotime('2026-
 <body>
   <main class="page-center">
     <div class="inner">
-      <img src="<?= function_exists('url') ? url('infinityvapeshoplogo.jpg') : 'infinityvapeshoplogo.jpg' ?>" alt="Infinity Vape Shop" class="brand-logo">
+      <img src="<?= function_exists('url') ? url('infinityvapeshoplogo.jpg') : 'infinityvapeshoplogo.jpg' ?>" alt="Infinity Vape Shop Logo" class="brand-logo">
 
       <h1 class="headline">BIG THINGS ARE COMING!</h1>
       <p class="tagline">A New Way to Shop. A Better Way to Save.</p>

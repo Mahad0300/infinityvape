@@ -387,7 +387,7 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
 
         <!-- Brand Logo -->
         <a href="<?= url() ?>" class="site-logo-link" aria-label="Homepage">
-          <img src="infinityvapeshoplogo.jpg" alt="Infinity Vape Shop" class="site-logo-img">
+          <img src="infinityvapeshoplogo.jpg" alt="Infinity Vape Shop Logo" class="site-logo-img">
         </a>
 
         <nav class="header-inline-nav" aria-label="Main Navigation">
@@ -485,7 +485,7 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
   <div class="mobile-nav-backdrop" id="mobileNavBackdrop"></div>
   <aside class="mobile-nav-drawer" id="mobileNavDrawer">
     <div class="mobile-drawer-header">
-      <img src="infinityvapeshoplogo.jpg" alt="Logo" style="height: 55px;">
+      <img src="infinityvapeshoplogo.jpg" alt="Infinity Vape Shop Logo" style="height: 55px;">
       <button class="mobile-drawer-close" id="mobileNavClose" aria-label="Close menu">
         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
           <line x1="18" y1="6" x2="6" y2="18"></line>
