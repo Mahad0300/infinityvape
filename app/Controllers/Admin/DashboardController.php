@@ -105,17 +105,6 @@ class DashboardController extends AdminController
                 ");
                 $topProducts = $topStmt->fetchAll(PDO::FETCH_ASSOC);
 
-                // If fewer than 4 sold products, supplement with top published catalog products
-                if (count($topProducts) < 4) {
-                    $existingIds = array_column($topProducts, 'product_id');
-                    $notInClause = !empty($existingIds) 
-                        ? "WHERE id NOT IN (" . implode(',', array_map('intval', $existingIds)) . ") AND status = 'published'" 
-                        : "WHERE status = 'published'";
-                    $needed = 4 - count($topProducts);
-                    $suppStmt = $db->query("SELECT id as product_id, title as product_title, slug, featured_image, base_price, 0 as total_sold, 0 as total_revenue FROM products {$notInClause} LIMIT {$needed}");
-                    $topProducts = array_merge($topProducts, $suppStmt->fetchAll(PDO::FETCH_ASSOC));
-                }
-
             } catch (\Exception $e) {}
         }
 
