@@ -27,6 +27,11 @@ class NewsletterController extends Controller
         $ip = function_exists('get_client_ip') ? get_client_ip() : ($_SERVER['REMOTE_ADDR'] ?? null);
 
         $res = NewsletterSubscriber::subscribe($email, $ip);
+        if (!empty($res['ok']) && !empty($res['should_send_welcome']) && !empty($res['subscriber_id'])) {
+            if (\App\Core\Mailer::sendWelcomeNewsletter($email)) {
+                NewsletterSubscriber::markWelcomeEmailSent((int)$res['subscriber_id']);
+            }
+        }
         $statusCode = !empty($res['ok']) ? 200 : 422;
 
         return $this->json([

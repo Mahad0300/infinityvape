@@ -1,0 +1,2 @@
+[2026-12-11 23:25:40] Mailer SMTP connect error (ssl://mail.infinityvapeshop.com:465): php_network_getaddresses: getaddrinfo for mail.infinityvapeshop.com failed: No such host is known.  (0)
+[2026-12-11 23:34:08] Mailer SMTP connect error (ssl://infinityvapeshop.com:465): A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond (10060)

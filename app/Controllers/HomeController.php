@@ -13,8 +13,8 @@ class HomeController extends Controller
     public function index()
     {
         // Set $showCountdown = true when you want to show the Coming Soon countdown on root homepage
-        $showCountdown = false;
-        $launchTimestamp = strtotime('2026-12-12 00:00:00');
+        $showCountdown = true;
+        $launchTimestamp = strtotime('2026-12-16 00:00:00');
         if ($showCountdown && time() < $launchTimestamp) {
             $this->render('front.home.countdown', [
                 'launch_timestamp' => $launchTimestamp

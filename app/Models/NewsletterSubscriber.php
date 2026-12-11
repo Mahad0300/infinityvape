@@ -54,26 +54,63 @@ class NewsletterSubscriber extends Model
         try {
             self::ensureTable($db);
 
-            $stmt = $db->prepare("SELECT id, status FROM newsletter_subscribers WHERE LOWER(email) = ? LIMIT 1");
+            $stmt = $db->prepare("SELECT id, status, welcome_email_sent FROM newsletter_subscribers WHERE LOWER(email) = ? LIMIT 1");
             $stmt->execute([$email]);
             $existing = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if ($existing) {
+                $existingId = (int)$existing['id'];
                 if (($existing['status'] ?? 'active') === 'unsubscribed') {
                     $upd = $db->prepare("UPDATE newsletter_subscribers SET status = 'active', ip_address = COALESCE(?, ip_address) WHERE id = ?");
-                    $upd->execute([$ip, (int)$existing['id']]);
-                    return ['ok' => true, 'already' => false, 'message' => 'Thank you for subscribing!'];
+                    $upd->execute([$ip, $existingId]);
+                    return [
+                        'ok'                  => true,
+                        'already'             => false,
+                        'subscriber_id'       => $existingId,
+                        'should_send_welcome' => empty($existing['welcome_email_sent']),
+                        'message'             => 'Thank you for subscribing!'
+                    ];
                 }
-                return ['ok' => true, 'already' => true, 'message' => 'You are already subscribed to our newsletter.'];
+                return [
+                    'ok'                  => true,
+                    'already'             => true,
+                    'subscriber_id'       => $existingId,
+                    'should_send_welcome' => false,
+                    'message'             => 'You are already subscribed to our newsletter.'
+                ];
             }
 
             $ins = $db->prepare("INSERT INTO newsletter_subscribers (email, status, welcome_email_sent, ip_address) VALUES (?, 'active', 0, ?)");
             $ins->execute([$email, $ip]);
+            $newId = (int)$db->lastInsertId();
 
-            return ['ok' => true, 'already' => false, 'message' => 'Thank you for subscribing!'];
+            return [
+                'ok'                  => true,
+                'already'             => false,
+                'subscriber_id'       => $newId,
+                'should_send_welcome' => true,
+                'message'             => 'Thank you for subscribing!'
+            ];
         } catch (\Exception $e) {
             error_log("NewsletterSubscriber::subscribe error: " . $e->getMessage());
             return ['ok' => false, 'already' => false, 'message' => 'Failed to subscribe. Please try again.'];
+        }
+    }
+
+    /**
+     * Mark welcome_email_sent = 1 after SMTP delivery succeeds
+     */
+    public static function markWelcomeEmailSent(int $id): bool
+    {
+        $db = self::getDB();
+        if (!$db || $id <= 0) return false;
+
+        try {
+            $stmt = $db->prepare("UPDATE newsletter_subscribers SET welcome_email_sent = 1 WHERE id = ?");
+            return $stmt->execute([$id]);
+        } catch (\Exception $e) {
+            error_log("NewsletterSubscriber::markWelcomeEmailSent error: " . $e->getMessage());
+            return false;
         }
     }
 

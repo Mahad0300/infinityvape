@@ -3,7 +3,7 @@
  * Infinity Vape Shop — Homepage Countdown
  * Shown ONLY on the root homepage (/). All other site URLs remain active.
  */
-$targetTs = isset($launch_timestamp) ? (int)$launch_timestamp : strtotime('2026-12-12 00:00:00');
+$targetTs = isset($launch_timestamp) ? (int)$launch_timestamp : strtotime('2026-12-16 00:00:00');
 ?>
 <!DOCTYPE html>
 <html lang="en">
