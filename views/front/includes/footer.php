@@ -150,11 +150,76 @@ $formatFooterUrl = function($link) {
           <div class="footer-newsletter-content-col">
             <h3 class="footer-newsletter-title">Be the first to know</h3>
             <p class="footer-newsletter-desc">Get exclusive deals, new product alerts &amp; vape news.</p>
-            <form class="footer-newsletter-form" action="javascript:void(0)" method="POST" onsubmit="event.preventDefault(); alert('Thank you for subscribing!');">
-              <input type="email" placeholder="Enter your email address" class="newsletter-input" required>
-              <button type="submit" class="newsletter-btn">Subscribe</button>
+            <form class="footer-newsletter-form" id="footerNewsletterForm" action="<?= url('newsletter/subscribe') ?>" method="POST">
+              <?= csrf_field() ?>
+              <input type="email" name="email" id="footerNewsletterEmail" placeholder="Enter your email address" class="newsletter-input" required>
+              <button type="submit" id="footerNewsletterBtn" class="newsletter-btn">Subscribe</button>
             </form>
+            <div id="footerNewsletterMsg" role="status" aria-live="polite" style="display: none; margin-top: 10px; font-size: 13px; font-weight: 600;"></div>
           </div>
+          <script>
+            (function () {
+              var form = document.getElementById('footerNewsletterForm');
+              if (!form) return;
+              var emailInput = document.getElementById('footerNewsletterEmail');
+              var btn = document.getElementById('footerNewsletterBtn');
+              var msgBox = document.getElementById('footerNewsletterMsg');
+
+              function showMsg(text, color) {
+                if (!msgBox) return;
+                msgBox.textContent = text;
+                msgBox.style.color = color;
+                msgBox.style.display = 'block';
+              }
+
+              form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var email = emailInput ? emailInput.value.trim() : '';
+                if (!email) {
+                  showMsg('Please enter a valid email address.', '#ff0000');
+                  return;
+                }
+                var tokenInput = form.querySelector('input[name="_token"]');
+                var csrf = tokenInput ? tokenInput.value : '';
+                var origText = btn ? btn.textContent : 'Subscribe';
+                if (btn) {
+                  btn.disabled = true;
+                  btn.textContent = 'Subscribing...';
+                }
+
+                fetch(form.getAttribute('action'), {
+                  method: 'POST',
+                  headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRF-TOKEN': csrf
+                  },
+                  body: JSON.stringify({ email: email, _token: csrf })
+                })
+                  .then(function (res) { return res.json(); })
+                  .then(function (data) {
+                    if (btn) {
+                      btn.disabled = false;
+                      btn.textContent = origText;
+                    }
+                    if (data && data.success) {
+                      showMsg(data.message || 'Thank you for subscribing!', data.already ? '#ff0000' : '#f25c27');
+                      if (!data.already && emailInput) emailInput.value = '';
+                    } else {
+                      showMsg((data && data.message) || 'Failed to subscribe. Please try again.', '#ff0000');
+                    }
+                  })
+                  .catch(function () {
+                    if (btn) {
+                      btn.disabled = false;
+                      btn.textContent = origText;
+                    }
+                    showMsg('Network error. Please try again.', '#ff0000');
+                  });
+              });
+            })();
+          </script>
 
           <!-- Right: Spacer (Ensures Center stays mathematically centered) -->
           <div class="footer-newsletter-spacer" aria-hidden="true"></div>

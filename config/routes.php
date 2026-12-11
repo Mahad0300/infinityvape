@@ -213,4 +213,11 @@ return [
 
     // Front-End Telemetry Beacon API
     'api/analytics/event'                     => [\App\Controllers\AnalyticsApiController::class, 'recordEvent'],
+
+    // Newsletter Subscription & Admin Management
+    'newsletter/subscribe'                    => [\App\Controllers\NewsletterController::class, 'subscribe'],
+    'admin/newsletter'                        => [\App\Controllers\Admin\NewsletterController::class, 'index'],
+    'admin/newsletter.php'                    => [\App\Controllers\Admin\NewsletterController::class, 'index'],
+    'admin/newsletter/delete'                 => [\App\Controllers\Admin\NewsletterController::class, 'delete'],
+    'admin/newsletter/export'                 => [\App\Controllers\Admin\NewsletterController::class, 'exportCsv'],
 ];
