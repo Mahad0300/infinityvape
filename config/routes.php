@@ -85,9 +85,6 @@ return [
     'page/faqs'                 => [\App\Controllers\PageController::class, 'faqs'],
     'faqs'                      => [\App\Controllers\PageController::class, 'faqs'],
 
-    'page/about-us'            => [\App\Controllers\PageController::class, 'about'],
-    'about-us'                 => [\App\Controllers\PageController::class, 'about'],
-
     'page/track-order'         => [\App\Controllers\PageController::class, 'trackOrder'],
     'track-order'              => [\App\Controllers\PageController::class, 'trackOrder'],
 

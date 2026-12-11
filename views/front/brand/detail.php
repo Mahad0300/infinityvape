@@ -30,7 +30,7 @@ $brandLogo = !empty($brand['logo_url']) ? asset($brand['logo_url']) : '';
 $promoBanner = !empty($brand['promo_banner_image']) ? asset($brand['promo_banner_image']) : '';
 $promoLink = !empty($brand['promo_banner_link']) ? $brand['promo_banner_link'] : '';
 
-$page_title = $page_title ?? (!empty($brand['meta_title']) ? $brand['meta_title'] : ($brandName . ' Official Store | Buy ' . $brandName . ' Vapes Online | New Vape'));
+$page_title = $page_title ?? (!empty($brand['meta_title']) ? $brand['meta_title'] : ($brandName . ' Official Store | Buy ' . $brandName . ' Infinity Vape Shop'));
 $meta_description = $meta_description ?? (!empty($brand['meta_desc']) ? $brand['meta_desc'] : $brandDesc);
 $canonical_url = $canonical_url ?? \App\Models\Brand::getUrl($brand);
 $page_js = 'category';

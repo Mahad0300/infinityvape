@@ -248,12 +248,6 @@ $formatFooterUrl = function($link) {
                   <?= htmlspecialchars($policy['title']) ?>
                 </a>
               <?php endforeach; ?>
-            <?php else: ?>
-              <a href="<?= url('page/terms-and-conditions') ?>">Terms &amp; Conditions</a>
-              <a href="<?= url('page/privacy-policy') ?>">Privacy Policy</a>
-              <a href="<?= url('page/shipping-policy') ?>">Shipping Policy</a>
-              <a href="<?= url('page/refund-policy') ?>">Refund Policy</a>
-              <a href="<?= url('page/fda-disclaimer') ?>">FDA Disclaimer</a>
             <?php endif; ?>
           </div>
         </div>

@@ -121,17 +121,6 @@ class PageController extends Controller
     }
 
     /**
-     * About Us Page
-     */
-    public function about()
-    {
-        $this->render('front.page.about', [
-            'page_title' => 'About Us | Authentic Vape Superstore | Infinity Vape Shop',
-            'active_page' => 'about'
-        ]);
-    }
-
-    /**
      * Track Order Page (with orders table database lookup)
      */
     public function trackOrder()
