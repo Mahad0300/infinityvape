@@ -80,11 +80,13 @@ class OrderController extends AdminController
 
             $realId = (int)$order['id'];
             $orderNum = $order['order_number'];
-            $oldShippingStatus = $order['shipping_status'] ?? 'pending';
+            $oldShippingStatus = strtolower(trim($order['shipping_status'] ?? 'pending'));
+            $oldDeliveryStatus = strtolower(trim($order['delivery_status'] ?? 'pending'));
 
             // New status values
             $newShippingStatus = strtolower(trim($input['shipping_status'] ?? $oldShippingStatus));
-            $newPaymentStatus = strtolower(trim($input['payment_status'] ?? ($order['payment_status'] ?? 'paid')));
+            $newDeliveryStatus = strtolower(trim($input['delivery_status'] ?? $oldDeliveryStatus));
+            $newPaymentStatus = strtolower(trim($input['payment_status'] ?? ($order['payment_status'] ?? 'pending')));
             $shippingCarrier = trim($input['shipping_carrier'] ?? ($order['shipping_carrier'] ?? ''));
             $trackingNumber = trim($input['tracking_number'] ?? ($order['tracking_number'] ?? ''));
             $adminNotes = trim($input['admin_notes'] ?? ($order['admin_notes'] ?? ''));
@@ -95,39 +97,34 @@ class OrderController extends AdminController
                 $newShippingStatus = $oldShippingStatus;
             }
 
+            $allowedDelivery = ['pending', 'confirmed', 'processing', 'shipped', 'in_transit', 'out_for_delivery', 'delivered', 'cancelled'];
+            if (!in_array($newDeliveryStatus, $allowedDelivery)) {
+                $newDeliveryStatus = $oldDeliveryStatus;
+            }
+
             $allowedPayment = ['pending', 'paid', 'failed', 'refunded'];
             if (!in_array($newPaymentStatus, $allowedPayment)) {
-                $newPaymentStatus = $order['payment_status'] ?? 'paid';
+                $newPaymentStatus = $order['payment_status'] ?? 'pending';
             }
 
-            // Derive Delivery Status
-            $deliveryStatus = 'pending';
-            if ($newShippingStatus === 'shipped') {
-                $deliveryStatus = 'shipped';
-            } elseif ($newShippingStatus === 'in_transit') {
-                $deliveryStatus = 'in_transit';
-            } elseif ($newShippingStatus === 'out_for_delivery') {
-                $deliveryStatus = 'out_for_delivery';
-            } elseif ($newShippingStatus === 'delivered') {
-                $deliveryStatus = 'delivered';
-            } elseif ($newShippingStatus === 'cancelled') {
-                $deliveryStatus = 'cancelled';
-            } elseif ($newShippingStatus === 'confirmed' || $newShippingStatus === 'processing') {
-                $deliveryStatus = $newShippingStatus;
-            }
+            $deliveryStatus = $newDeliveryStatus;
 
             // Derive Fulfillment Status
-            $fulfillmentStatus = $order['fulfillment_status'] ?? 'unfulfilled';
-            if (in_array($newShippingStatus, ['shipped', 'in_transit', 'out_for_delivery', 'delivered'])) {
+            $fulfillmentStatus = 'unfulfilled';
+            if ($newShippingStatus === 'cancelled' || $deliveryStatus === 'cancelled') {
+                $fulfillmentStatus = 'unfulfilled';
+            } elseif (
+                in_array($newShippingStatus, ['shipped', 'in_transit', 'out_for_delivery', 'delivered']) ||
+                in_array($deliveryStatus, ['in_transit', 'out_for_delivery', 'delivered'])
+            ) {
                 $fulfillmentStatus = 'fulfilled';
-            } elseif ($newShippingStatus === 'cancelled') {
-                $fulfillmentStatus = 'unfulfilled';
-            } elseif (in_array($newShippingStatus, ['pending', 'confirmed', 'processing'])) {
-                $fulfillmentStatus = 'unfulfilled';
             }
 
+            $wasCancelled = ($oldShippingStatus === 'cancelled' || $oldDeliveryStatus === 'cancelled');
+            $isNowCancelled = ($newShippingStatus === 'cancelled' || $deliveryStatus === 'cancelled');
+
             // Stock Restocking if transitioning to Cancelled
-            if ($oldShippingStatus !== 'cancelled' && $newShippingStatus === 'cancelled') {
+            if (!$wasCancelled && $isNowCancelled) {
                 $stmtItems = $db->prepare("SELECT * FROM order_items WHERE order_id = ?");
                 $stmtItems->execute([$realId]);
                 $items = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
@@ -158,7 +155,7 @@ class OrderController extends AdminController
                 }
             }
             // Re-deduct if mistakenly cancelled and reopened
-            elseif ($oldShippingStatus === 'cancelled' && $newShippingStatus !== 'cancelled') {
+            elseif ($wasCancelled && !$isNowCancelled) {
                 $stmtItems = $db->prepare("SELECT * FROM order_items WHERE order_id = ?");
                 $stmtItems->execute([$realId]);
                 $items = $stmtItems->fetchAll(PDO::FETCH_ASSOC);
@@ -217,6 +214,7 @@ class OrderController extends AdminController
                     'shipping_status'       => $newShippingStatus,
                     'shipping_status_label' => ucwords(str_replace('_', ' ', $newShippingStatus)),
                     'delivery_status'       => $deliveryStatus,
+                    'delivery_status_label' => ucwords(str_replace('_', ' ', $deliveryStatus)),
                     'fulfillment_status'    => ucfirst($fulfillmentStatus),
                     'payment_status'        => $newPaymentStatus,
                     'payment_status_label'  => ucfirst($newPaymentStatus),

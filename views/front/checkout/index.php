@@ -382,7 +382,7 @@ $loggedUser = $currentUser ?? null;
             </div>
 
             <div class="summary-calc-row">
-              <span class="calc-label">Estimated Tax (<?= number_format($taxRate, 1) ?>%)</span>
+              <span class="calc-label">Sales Tax (<?= number_format($taxRate, 1) ?>%)</span>
               <span class="calc-val" id="checkoutTax">$<?= number_format($taxVal, 2) ?></span>
             </div>
 

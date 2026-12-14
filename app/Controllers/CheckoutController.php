@@ -422,7 +422,7 @@ class CheckoutController extends Controller
 
             // No card is charged in test checkout, so payment stays pending until a real payment is recorded.
             $paymentStatus = 'pending';
-            $shippingStatus = 'confirmed';
+            $shippingStatus = 'pending';
             $fulfillmentStatus = 'unfulfilled';
             $deliveryStatus = 'pending';
             $adminNotes = $testCheckoutEnabled

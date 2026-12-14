@@ -41,7 +41,7 @@ $shippingAddr = !empty($order['shipping_address']) ? $order['shipping_address'] 
         </svg>
       </a>
       <h1>Order #<?= htmlspecialchars($orderNum); ?></h1>
-      <span id="badgePaymentHeader" class="badge-status badge-<?= strtolower($paymentStatus) === 'paid' ? 'paid' : (strtolower($paymentStatus) === 'refunded' ? 'refunded' : 'pending') ?>"><?= htmlspecialchars($paymentStatus) ?></span>
+      <span id="badgePaymentHeader" title="Payment Status" class="badge-status badge-<?= strtolower($paymentStatus) === 'paid' ? 'paid' : (strtolower($paymentStatus) === 'refunded' ? 'refunded' : 'pending') ?>"><?= htmlspecialchars($paymentStatus) ?></span>
       <?php 
         $shipStatus = strtolower($order['shipping_status'] ?? 'pending');
         $shipBadgeClass = match($shipStatus) {
@@ -50,9 +50,17 @@ $shippingAddr = !empty($order['shipping_address']) ? $order['shipping_address'] 
             'cancelled' => 'cancelled',
             default => 'pending'
         };
+        $delivStatus = strtolower($order['delivery_status'] ?? 'pending');
+        $delivBadgeClass = match($delivStatus) {
+            'delivered' => 'delivered',
+            'shipped', 'in_transit', 'out_for_delivery', 'processing' => 'shipped',
+            'cancelled' => 'cancelled',
+            default => 'pending'
+        };
       ?>
-      <span id="badgeShippingHeader" class="badge-status badge-<?= $shipBadgeClass ?>"><?= htmlspecialchars(ucwords(str_replace('_', ' ', $order['shipping_status'] ?? 'Pending'))) ?></span>
-      <span id="badgeFulfillmentHeader" class="badge-status badge-<?= strtolower($order['fulfillment_status'] ?? 'unfulfilled') === 'fulfilled' ? 'fulfilled' : 'unfulfilled' ?>"><?= htmlspecialchars(ucfirst($order['fulfillment_status'] ?? 'Unfulfilled')) ?></span>
+      <span id="badgeShippingHeader" title="Shipping Status" class="badge-status badge-<?= $shipBadgeClass ?>"><?= htmlspecialchars(ucwords(str_replace('_', ' ', $order['shipping_status'] ?? 'Pending'))) ?></span>
+      <span id="badgeDeliveryHeader" title="Delivery Status" class="badge-status badge-<?= $delivBadgeClass ?>"><?= htmlspecialchars(ucwords(str_replace('_', ' ', $order['delivery_status'] ?? 'Pending'))) ?></span>
+      <span id="badgeFulfillmentHeader" title="Fulfillment Status" class="badge-status badge-<?= strtolower($order['fulfillment_status'] ?? 'unfulfilled') === 'fulfilled' ? 'fulfilled' : 'unfulfilled' ?>"><?= htmlspecialchars(ucfirst($order['fulfillment_status'] ?? 'Unfulfilled')) ?></span>
     </div>
     <p class="page-subtitle">Placed on <?= htmlspecialchars($orderDate); ?> • <?= htmlspecialchars(ucwords(str_replace('_', ' ', $order['payment_method'] ?? 'Credit Card'))) ?></p>
   </div>
@@ -180,16 +188,23 @@ $shippingAddr = !empty($order['shipping_address']) ? $order['shipping_address'] 
           <input type="hidden" name="order_id" value="<?= htmlspecialchars($orderNum) ?>">
           
           <div class="admin-form-group">
-            <label for="orderStatusSelect" class="admin-form-label">Shipping / Delivery Status</label>
+            <label for="orderStatusSelect" class="admin-form-label">Shipping Status</label>
             <select id="orderStatusSelect" name="shipping_status" class="admin-form-select">
-              <option value="pending" <?= ($order['shipping_status'] ?? '') === 'pending' ? 'selected' : '' ?>>Pending (Order Placed)</option>
-              <option value="confirmed" <?= ($order['shipping_status'] ?? '') === 'confirmed' ? 'selected' : '' ?>>Confirmed (Payment Verified)</option>
-              <option value="processing" <?= ($order['shipping_status'] ?? '') === 'processing' ? 'selected' : '' ?>>Processing (Items Picking &amp; Packing)</option>
-              <option value="shipped" <?= ($order['shipping_status'] ?? '') === 'shipped' ? 'selected' : '' ?>>Shipped (Handed to Carrier)</option>
-              <option value="in_transit" <?= ($order['shipping_status'] ?? '') === 'in_transit' ? 'selected' : '' ?>>In Transit (On the Way)</option>
-              <option value="out_for_delivery" <?= ($order['shipping_status'] ?? '') === 'out_for_delivery' ? 'selected' : '' ?>>Out for Delivery (Arriving Today)</option>
-              <option value="delivered" <?= ($order['shipping_status'] ?? '') === 'delivered' ? 'selected' : '' ?>>Delivered (Completed)</option>
+              <option value="pending" <?= ($order['shipping_status'] ?? 'pending') === 'pending' ? 'selected' : '' ?>>Pending</option>
+              <option value="processing" <?= ($order['shipping_status'] ?? '') === 'processing' ? 'selected' : '' ?>>Processing</option>
+              <option value="shipped" <?= ($order['shipping_status'] ?? '') === 'shipped' ? 'selected' : '' ?>>Shipped</option>
               <option value="cancelled" <?= ($order['shipping_status'] ?? '') === 'cancelled' ? 'selected' : '' ?>>Cancelled (Restock Items)</option>
+            </select>
+          </div>
+
+          <div class="admin-form-group">
+            <label for="orderDeliveryStatusSelect" class="admin-form-label">Delivery Status</label>
+            <select id="orderDeliveryStatusSelect" name="delivery_status" class="admin-form-select">
+              <option value="pending" <?= ($order['delivery_status'] ?? 'pending') === 'pending' ? 'selected' : '' ?>>Pending</option>
+              <option value="in_transit" <?= ($order['delivery_status'] ?? '') === 'in_transit' ? 'selected' : '' ?>>In Transit</option>
+              <option value="out_for_delivery" <?= ($order['delivery_status'] ?? '') === 'out_for_delivery' ? 'selected' : '' ?>>Out for Delivery</option>
+              <option value="delivered" <?= ($order['delivery_status'] ?? '') === 'delivered' ? 'selected' : '' ?>>Delivered</option>
+              <option value="cancelled" <?= ($order['delivery_status'] ?? '') === 'cancelled' ? 'selected' : '' ?>>Cancelled</option>
             </select>
           </div>
 

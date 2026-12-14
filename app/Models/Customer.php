@@ -174,14 +174,22 @@ class Customer extends Model
 
             foreach ($orders as $ord) {
                 $statusClass = 'badge-completed';
-                $sStatus = strtolower($ord['shipping_status'] ?? '');
+                $sStatus = strtolower($ord['shipping_status'] ?? 'pending');
+                $dStatus = strtolower($ord['delivery_status'] ?? 'pending');
                 $pStatus = strtolower($ord['payment_status'] ?? '');
 
-                if ($sStatus === 'delivered' || $pStatus === 'paid') {
+                $effectiveStatus = $sStatus;
+                if ($sStatus === 'cancelled' || $dStatus === 'cancelled') {
+                    $effectiveStatus = 'cancelled';
+                } elseif (in_array($dStatus, ['in_transit', 'out_for_delivery', 'delivered'], true)) {
+                    $effectiveStatus = $dStatus;
+                }
+
+                if ($effectiveStatus === 'delivered' || $pStatus === 'paid') {
                     $statusClass = 'badge-completed';
-                } elseif (in_array($sStatus, ['pending', 'in_transit', 'out_for_delivery'])) {
+                } elseif (in_array($effectiveStatus, ['pending', 'processing', 'shipped', 'in_transit', 'out_for_delivery'])) {
                     $statusClass = 'badge-processing';
-                } elseif ($sStatus === 'cancelled' || $pStatus === 'failed') {
+                } elseif ($effectiveStatus === 'cancelled' || $pStatus === 'failed') {
                     $statusClass = 'badge-failed';
                 }
 
@@ -195,7 +203,7 @@ class Customer extends Model
                     'items' => $itemsText,
                     'total' => '$' . number_format((float)$ord['total_amount'], 2),
                     'total_num' => (float)$ord['total_amount'],
-                    'status' => ucfirst($ord['shipping_status'] ?: ($ord['payment_status'] ?: 'Processing')),
+                    'status' => ucwords(str_replace('_', ' ', $effectiveStatus ?: 'pending')),
                     'status_class' => $statusClass
                 ];
 

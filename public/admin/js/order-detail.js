@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const payload = {
       order_id: formData.get('order_id'),
       shipping_status: formData.get('shipping_status'),
+      delivery_status: formData.get('delivery_status'),
       payment_status: formData.get('payment_status'),
       shipping_carrier: formData.get('shipping_carrier'),
       tracking_number: formData.get('tracking_number'),
@@ -89,6 +90,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
           shippingBadge.className = `badge-status badge-${badgeClass}`;
           shippingBadge.textContent = data.shipping_status_label || data.shipping_status;
+        }
+
+        // 2b. Delivery Badge
+        const deliveryBadge = document.getElementById('badgeDeliveryHeader');
+        if (deliveryBadge && data.delivery_status) {
+          const dStatus = data.delivery_status.toLowerCase();
+          let dBadgeClass = 'pending';
+          if (dStatus === 'delivered') dBadgeClass = 'delivered';
+          else if (['shipped', 'in_transit', 'out_for_delivery', 'processing'].includes(dStatus)) dBadgeClass = 'shipped';
+          else if (dStatus === 'cancelled') dBadgeClass = 'cancelled';
+          else if (dStatus === 'confirmed') dBadgeClass = 'paid';
+
+          deliveryBadge.className = `badge-status badge-${dBadgeClass}`;
+          deliveryBadge.textContent = data.delivery_status_label || data.delivery_status;
         }
 
         // 3. Fulfillment Badges

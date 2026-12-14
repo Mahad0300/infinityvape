@@ -45,7 +45,8 @@ include dirname(__DIR__) . '/includes/header.php';
       <div class="track-order-card">
         
         <?php if (!empty($tracking_result)): 
-          $sStatus = strtolower($tracking_result['shipping_status'] ?? 'pending');
+          $shipRaw = strtolower($tracking_result['shipping_status'] ?? 'pending');
+          $delivRaw = strtolower($tracking_result['delivery_status'] ?? 'pending');
           $steps = [
             'pending'          => 1,
             'confirmed'        => 2,
@@ -56,8 +57,21 @@ include dirname(__DIR__) . '/includes/header.php';
             'delivered'        => 5,
             'cancelled'        => 0
           ];
-          $currentStep = $steps[$sStatus] ?? 1;
-          $isCancelled = ($sStatus === 'cancelled');
+          $isCancelled = ($shipRaw === 'cancelled' || $delivRaw === 'cancelled');
+          if ($isCancelled) {
+            $sStatus = 'cancelled';
+            $currentStep = 0;
+          } else {
+            $shipStep = $steps[$shipRaw] ?? 1;
+            $delivStep = $steps[$delivRaw] ?? 1;
+            if ($delivStep >= $shipStep && $delivRaw !== 'pending') {
+              $sStatus = $delivRaw;
+              $currentStep = $delivStep;
+            } else {
+              $sStatus = $shipRaw;
+              $currentStep = $shipStep;
+            }
+          }
           
           $carrier = $tracking_result['shipping_carrier'] ?: ($tracking_result['delivery_method'] ?: 'Standard Shipping');
           $trackingNum = $tracking_result['tracking_number'] ?? '';

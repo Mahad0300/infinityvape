@@ -47,7 +47,7 @@ include dirname(__DIR__) . '/includes/header.php';
 
       <div class="admin-form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
         <div class="admin-form-group">
-          <label class="admin-form-label" for="tax_rate_percent">Estimated Sales Tax Rate (%)</label>
+          <label class="admin-form-label" for="tax_rate_percent">Sales Tax Rate (%)</label>
           <input type="number" step="0.01" min="0" max="100" class="admin-form-input" id="tax_rate_percent" name="tax_rate_percent" value="<?= htmlspecialchars($settings['tax_rate_percent'] ?? '4.50') ?>">
           <small style="color: #64748b; font-size: 0.775rem;">Default tax percentage calculated during checkout (e.g. 4.5%).</small>
         </div>
