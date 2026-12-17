@@ -19,10 +19,21 @@ class Analytics extends Model
         $url = $url ?: (string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH);
         $url = '/' . trim($url, '/');
 
-        // Ignore admin portal, api endpoints, and static asset files
-        if (str_starts_with($url, '/admin') || 
-            str_starts_with($url, '/api') || 
-            preg_match('#\.(css|js|png|jpg|jpeg|webp|svg|ico|gif|woff2?|map|json|txt)$#i', $url)) {
+        // Ignore AJAX / JSON beacon requests
+        $isAjax = !empty($_SERVER['HTTP_X_REQUESTED_WITH']) && strtolower((string)$_SERVER['HTTP_X_REQUESTED_WITH']) === 'xmlhttprequest';
+        $accept = strtolower((string)($_SERVER['HTTP_ACCEPT'] ?? ''));
+        if ($isAjax || ($accept !== '' && str_contains($accept, 'application/json') && !str_contains($accept, 'text/html'))) {
+            return;
+        }
+
+        // Ignore admin portal, api/cart/suggest endpoints, sitemaps, and static asset files
+        if (str_starts_with($url, '/admin') ||
+            str_starts_with($url, '/api') ||
+            str_starts_with($url, '/cart') ||
+            str_starts_with($url, '/search/suggest') ||
+            str_starts_with($url, '/sitemap') ||
+            $url === '/robots.txt' ||
+            preg_match('#\.(css|js|png|jpg|jpeg|webp|svg|ico|gif|woff2?|map|json|txt|xml)$#i', $url)) {
             return;
         }
 
@@ -36,6 +47,20 @@ class Analytics extends Model
             // Ignore SEO search crawlers and AI bots from polluting customer analytics
             if (preg_match('/(AhrefsBot|Googlebot|bingbot|Baiduspider|YandexBot|DuckDuckBot|Slurp|facebookexternalhit|Twitterbot|LinkedInBot|Bytespider|ClaudeBot|GPTBot|ChatGPT-User|CCBot|PerplexityBot|PetalBot|SemrushBot|DotBot|MJ12bot|bot|crawler|spider)/i', $ua)) {
                 return;
+            }
+
+            // Shopify-style 30-minute session window: 1 session per 30 min of activity
+            if (session_status() === PHP_SESSION_NONE && !headers_sent() && function_exists('session_init')) {
+                @session_init();
+            }
+            if (session_status() === PHP_SESSION_ACTIVE) {
+                $nowTs = time();
+                $lastActive = (int)($_SESSION['_analytics_last_activity'] ?? 0);
+                if ($lastActive > 0 && ($nowTs - $lastActive) < 1800) {
+                    $_SESSION['_analytics_last_activity'] = $nowTs;
+                    return;
+                }
+                $_SESSION['_analytics_last_activity'] = $nowTs;
             }
 
             $ref = $_SERVER['HTTP_REFERER'] ?? null;
@@ -406,7 +431,11 @@ class Analytics extends Model
         // -----------------------------------------------------------------
         $pageStmt = $db->prepare("SELECT url, COUNT(*) as sessions, COUNT(DISTINCT ip) as uniques 
                                   FROM visitors 
-                                  WHERE created_at BETWEEN ? AND ? 
+                                  WHERE created_at BETWEEN ? AND ?
+                                    AND url NOT LIKE '/cart/%'
+                                    AND url NOT LIKE '/search/suggest%'
+                                    AND url NOT LIKE '/sitemap%'
+                                    AND url != '/robots.txt'
                                   GROUP BY url 
                                   ORDER BY sessions DESC 
                                   LIMIT 8");
