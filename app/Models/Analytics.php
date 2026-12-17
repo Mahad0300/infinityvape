@@ -302,8 +302,8 @@ class Analytics extends Model
             'stages' => [
                 'sessions' => [
                     'label' => 'Sessions',
-                    'count' => $funnelSessions,
-                    'pct' => '100%'
+                    'count' => $totalSessions,
+                    'pct' => $totalSessions > 0 ? '100%' : '0%'
                 ],
                 'cart' => [
                     'label' => 'Added to cart',
