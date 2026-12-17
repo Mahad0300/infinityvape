@@ -352,6 +352,75 @@ class Analytics extends Model
         $refStmt->execute([$fromSql, $toSql]);
         $rawRefs = $refStmt->fetchAll(PDO::FETCH_ASSOC);
 
+        $currentHost = strtolower(trim((string)($_SERVER['HTTP_HOST'] ?? '')));
+        $currentHost = preg_replace('/:\d+$/', '', $currentHost);
+
+        $matchDomain = static function (string $host, array $domains): bool {
+            if ($host === '') return false;
+            foreach ($domains as $d) {
+                if ($host === $d || str_ends_with($host, '.' . $d)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        $classifyReferrer = static function (string $rawRef) use ($currentHost, $matchDomain): array {
+            $ref = strtolower(trim($rawRef));
+            if ($ref === '' || $ref === 'direct' || str_starts_with($ref, 'direct')) {
+                return ['browser' => 'Direct / Bookmark', 'social' => null];
+            }
+
+            $host = '';
+            if (preg_match('#^https?://#i', $ref)) {
+                $host = strtolower(trim((string)parse_url($ref, PHP_URL_HOST)));
+                $host = preg_replace('/:\d+$/', '', $host);
+            }
+
+            // Internal navigation on same site counts as Direct / Bookmark, not Other Browsers
+            if ($host !== '' && (
+                ($currentHost !== '' && $host === $currentHost) ||
+                $host === 'localhost' ||
+                $host === '127.0.0.1' ||
+                $matchDomain($host, ['infinityvapeshop.com'])
+            )) {
+                return ['browser' => 'Direct / Bookmark', 'social' => null];
+            }
+
+            // Check Social Referrers strictly by host (or explicit utm:/ref: tag)
+            if ($matchDomain($host, ['instagram.com']) || str_starts_with($ref, 'utm:instagram') || str_starts_with($ref, 'ref:instagram')) {
+                return ['browser' => null, 'social' => 'Instagram'];
+            }
+            if ($matchDomain($host, ['facebook.com', 'fb.com']) || str_starts_with($ref, 'utm:facebook') || str_starts_with($ref, 'ref:facebook')) {
+                return ['browser' => null, 'social' => 'Facebook'];
+            }
+            if ($matchDomain($host, ['pinterest.com', 'pin.it']) || str_starts_with($ref, 'utm:pinterest') || str_starts_with($ref, 'ref:pinterest')) {
+                return ['browser' => null, 'social' => 'Pinterest'];
+            }
+            if ($matchDomain($host, ['youtube.com', 'youtu.be']) || str_starts_with($ref, 'utm:youtube') || str_starts_with($ref, 'ref:youtube')) {
+                return ['browser' => null, 'social' => 'YouTube'];
+            }
+            if ($matchDomain($host, ['twitter.com', 'x.com', 't.co']) || str_starts_with($ref, 'utm:twitter') || str_starts_with($ref, 'utm:x') || str_starts_with($ref, 'ref:twitter')) {
+                return ['browser' => null, 'social' => 'X / Twitter'];
+            }
+
+            // Search engines / Browser referrers
+            if ($host !== '' && (str_starts_with($host, 'google.') || str_contains($host, '.google.'))) {
+                return ['browser' => 'Google', 'social' => null];
+            }
+            if ($matchDomain($host, ['bing.com']) || str_starts_with($ref, 'utm:bing')) {
+                return ['browser' => 'Bing', 'social' => null];
+            }
+            if ($matchDomain($host, ['yahoo.com']) || str_starts_with($ref, 'utm:yahoo')) {
+                return ['browser' => 'Yahoo', 'social' => null];
+            }
+            if ($matchDomain($host, ['duckduckgo.com']) || str_starts_with($ref, 'utm:duckduckgo')) {
+                return ['browser' => 'DuckDuckGo', 'social' => null];
+            }
+
+            return ['browser' => 'Other Browsers', 'social' => null];
+        };
+
         $browserSources = [
             'Direct / Bookmark' => 0,
             'Google'            => 0,
@@ -361,21 +430,22 @@ class Analytics extends Model
             'Other Browsers'    => 0,
         ];
 
+        $socialSources = [
+            'Instagram'   => 0,
+            'Facebook'    => 0,
+            'Pinterest'   => 0,
+            'YouTube'     => 0,
+            'X / Twitter' => 0
+        ];
+
         foreach ($rawRefs as $r) {
-            $ref = strtolower(trim((string)$r['referrer']));
             $c = (int)$r['cnt'];
-            if (empty($ref) || $ref === 'direct' || str_starts_with($ref, 'direct')) {
-                $browserSources['Direct / Bookmark'] += $c;
-            } elseif (str_contains($ref, 'google')) {
-                $browserSources['Google'] += $c;
-            } elseif (str_contains($ref, 'bing')) {
-                $browserSources['Bing'] += $c;
-            } elseif (str_contains($ref, 'yahoo')) {
-                $browserSources['Yahoo'] += $c;
-            } elseif (str_contains($ref, 'duckduckgo')) {
-                $browserSources['DuckDuckGo'] += $c;
-            } elseif (!str_contains($ref, 'instagram') && !str_contains($ref, 'facebook') && !str_contains($ref, 'tiktok') && !str_contains($ref, 'reddit') && !str_contains($ref, 'twitter')) {
-                $browserSources['Other Browsers'] += $c;
+            $classified = $classifyReferrer((string)$r['referrer']);
+            if ($classified['browser'] !== null && isset($browserSources[$classified['browser']])) {
+                $browserSources[$classified['browser']] += $c;
+            }
+            if ($classified['social'] !== null && isset($socialSources[$classified['social']])) {
+                $socialSources[$classified['social']] += $c;
             }
         }
 
@@ -394,26 +464,6 @@ class Analytics extends Model
         // -----------------------------------------------------------------
         // 6. SESSIONS BY SOCIAL REFERRER
         // -----------------------------------------------------------------
-        $socialSources = [
-            'Instagram' => 0,
-            'Facebook'  => 0,
-            'TikTok'    => 0,
-            'Reddit'    => 0,
-            'YouTube'   => 0,
-            'X / Twitter' => 0
-        ];
-
-        foreach ($rawRefs as $r) {
-            $ref = strtolower(trim((string)$r['referrer']));
-            $c = (int)$r['cnt'];
-            if (str_contains($ref, 'instagram')) $socialSources['Instagram'] += $c;
-            elseif (str_contains($ref, 'facebook') || str_contains($ref, 'fb.com')) $socialSources['Facebook'] += $c;
-            elseif (str_contains($ref, 'tiktok')) $socialSources['TikTok'] += $c;
-            elseif (str_contains($ref, 'reddit')) $socialSources['Reddit'] += $c;
-            elseif (str_contains($ref, 'youtube')) $socialSources['YouTube'] += $c;
-            elseif (str_contains($ref, 'twitter') || str_contains($ref, 't.co') || str_contains($ref, 'x.com')) $socialSources['X / Twitter'] += $c;
-        }
-
         $maxSocial = max(1, max($socialSources));
         $socialReferrers = [];
         foreach ($socialSources as $name => $cnt) {
