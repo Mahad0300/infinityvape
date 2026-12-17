@@ -30,6 +30,10 @@ Options -Indexes
     RewriteRule ^admin/js/(.*)$ public/admin/js/$1 [L,QSA]
     RewriteRule ^admin/assets/(.*)$ public/assets/$1 [L,QSA]
 
+    # Serve dynamic XML sitemap index and categorized sitemaps via sitemap.php
+    RewriteRule ^sitemap\.xml$ sitemap.php [L,QSA]
+    RewriteRule ^sitemap-(pages|collections|brands|products|blog-categories|blogs)\.xml$ sitemap.php?type=$1 [L,QSA]
+
     # Allow direct access to existing physical files & folders (images, css, js)
     RewriteCond %{REQUEST_FILENAME} -f [OR]
     RewriteCond %{REQUEST_FILENAME} -d
