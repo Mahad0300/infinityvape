@@ -956,19 +956,19 @@ include dirname(__DIR__) . '/includes/header.php';
       <?php
       $topSellingBrands = [
         [
-          'name' => 'Geek Bar',
-          'slug' => 'geek-bar',
-          'logo' => 'assets/images/brands/geek-bar-top.png',
+          'name' => 'Adjust',
+          'slug' => 'adjust-vape',
+          'logo' => 'assets/images/brands/adjust.png',
         ],
         [
-          'name' => 'Lost Mary',
-          'slug' => 'lost-mary',
-          'logo' => 'assets/images/brands/lost-mary-top.png',
+          'name' => 'Bad Drip',
+          'slug' => 'bad-drip',
+          'logo' => 'assets/images/brands/bad-drip.png',
         ],
         [
-          'name' => 'Raz Vape',
-          'slug' => 'raz',
-          'logo' => 'assets/images/brands/raz-top.png',
+          'name' => 'Freemax',
+          'slug' => 'freemax',
+          'logo' => 'assets/images/brands/freemax.png',
         ],
         [
           'name' => 'Flum',
