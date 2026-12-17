@@ -425,10 +425,16 @@ class Analytics extends Model
                 $devCounts[$k] = (int)$d['cnt'];
             }
         }
-        $totalDev = max(1, array_sum($devCounts));
-        $mPct = round(($devCounts['mobile'] / $totalDev) * 100, 1);
-        $dPct = round(($devCounts['desktop'] / $totalDev) * 100, 1);
-        $tPct = max(0, 100 - $mPct - $dPct);
+        $rawSum = array_sum($devCounts);
+        if ($rawSum > 0) {
+            $mPct = round(($devCounts['mobile'] / $rawSum) * 100, 1);
+            $dPct = round(($devCounts['desktop'] / $rawSum) * 100, 1);
+            $tPct = round(max(0, 100 - $mPct - $dPct), 1);
+        } else {
+            $mPct = 0.0;
+            $dPct = 0.0;
+            $tPct = 0.0;
+        }
 
         $devices = [
             ['name' => 'Mobile', 'count' => $devCounts['mobile'], 'pct' => $mPct . '%', 'raw_pct' => $mPct, 'color' => '#3b82f6'],
@@ -443,23 +449,54 @@ class Analytics extends Model
                                  FROM visitors 
                                  WHERE created_at BETWEEN ? AND ? AND country IS NOT NULL AND country != ''
                                  GROUP BY country, country_code 
-                                 ORDER BY cnt DESC 
-                                 LIMIT 8");
+                                 ORDER BY cnt DESC");
         $geoStmt->execute([$fromSql, $toSql]);
         $geoRows = $geoStmt->fetchAll(PDO::FETCH_ASSOC);
-        $maxGeo = 0;
+
+        $mergedLocations = [];
         foreach ($geoRows as $g) {
-            if ((int)$g['cnt'] > $maxGeo) $maxGeo = (int)$g['cnt'];
+            $rawCountry = trim((string)($g['country'] ?? ''));
+            $rawCode = strtoupper(trim((string)($g['country_code'] ?? '')));
+            if ($rawCode === '' && strlen($rawCountry) === 2 && ctype_alpha($rawCountry)) {
+                $rawCode = strtoupper($rawCountry);
+            }
+            if ($rawCode === 'XX' || $rawCode === 'T1' || strcasecmp($rawCountry, 'Unknown') === 0) {
+                continue;
+            }
+
+            $fullName = self::resolveCountryName($rawCode, $rawCountry);
+            if ($fullName === '' || $fullName === 'Unknown') {
+                continue;
+            }
+
+            $mergeKey = ($rawCode !== '' && strlen($rawCode) === 2) ? $rawCode : strtolower($fullName);
+            if (!isset($mergedLocations[$mergeKey])) {
+                $mergedLocations[$mergeKey] = [
+                    'country' => $fullName,
+                    'country_code' => $rawCode,
+                    'count' => 0
+                ];
+            }
+            $mergedLocations[$mergeKey]['count'] += (int)$g['cnt'];
+        }
+
+        usort($mergedLocations, static function ($a, $b) {
+            return $b['count'] <=> $a['count'];
+        });
+        $mergedLocations = array_slice($mergedLocations, 0, 8);
+
+        $maxGeo = 0;
+        foreach ($mergedLocations as $g) {
+            if ($g['count'] > $maxGeo) $maxGeo = $g['count'];
         }
         $maxGeo = max(1, $maxGeo);
 
         $locations = [];
-        foreach ($geoRows as $g) {
-            $code = strtoupper((string)($g['country_code'] ?? 'US'));
-            $name = $g['country'] ?: 'United States';
-            $cnt = (int)$g['cnt'];
+        foreach ($mergedLocations as $g) {
+            $code = $g['country_code'];
+            $cnt = $g['count'];
             $locations[] = [
-                'country' => $name,
+                'country' => $g['country'],
                 'country_code' => $code,
                 'flag' => self::countryToFlag($code),
                 'count' => $cnt,
@@ -535,23 +572,83 @@ class Analytics extends Model
     }
 
     /**
-     * Detect Geo location based on headers
+     * Resolve 2-letter ISO country code to full English country name
+     */
+    public static function resolveCountryName($code, $rawName = '')
+    {
+        $code = strtoupper(trim((string)$code));
+        $rawName = trim((string)$rawName);
+
+        if ($code === 'XX' || $code === 'T1') {
+            return '';
+        }
+
+        if ($rawName !== '' && strlen($rawName) > 2) {
+            return $rawName;
+        }
+
+        if ($code !== '' && strlen($code) === 2) {
+            static $map = [
+                'AE' => 'United Arab Emirates', 'AR' => 'Argentina', 'AT' => 'Austria',
+                'AU' => 'Australia', 'BD' => 'Bangladesh', 'BE' => 'Belgium',
+                'BH' => 'Bahrain', 'BR' => 'Brazil', 'CA' => 'Canada',
+                'CH' => 'Switzerland', 'CN' => 'China', 'DE' => 'Germany',
+                'DK' => 'Denmark', 'EG' => 'Egypt', 'ES' => 'Spain',
+                'FI' => 'Finland', 'FR' => 'France', 'GB' => 'United Kingdom',
+                'GR' => 'Greece', 'HK' => 'Hong Kong', 'ID' => 'Indonesia',
+                'IE' => 'Ireland', 'IN' => 'India', 'IT' => 'Italy',
+                'JP' => 'Japan', 'KE' => 'Kenya', 'KR' => 'South Korea',
+                'KW' => 'Kuwait', 'LK' => 'Sri Lanka', 'MX' => 'Mexico',
+                'MY' => 'Malaysia', 'NG' => 'Nigeria', 'NL' => 'Netherlands',
+                'NO' => 'Norway', 'NP' => 'Nepal', 'NZ' => 'New Zealand',
+                'OM' => 'Oman', 'PH' => 'Philippines', 'PK' => 'Pakistan',
+                'PL' => 'Poland', 'PT' => 'Portugal', 'QA' => 'Qatar',
+                'RU' => 'Russia', 'SA' => 'Saudi Arabia', 'SE' => 'Sweden',
+                'SG' => 'Singapore', 'TH' => 'Thailand', 'TR' => 'Turkey',
+                'TW' => 'Taiwan', 'UA' => 'Ukraine', 'UK' => 'United Kingdom',
+                'US' => 'United States', 'VN' => 'Vietnam', 'ZA' => 'South Africa',
+            ];
+            if (isset($map[$code])) {
+                return $map[$code];
+            }
+            if (class_exists('\Locale')) {
+                $display = \Locale::getDisplayRegion('-' . $code, 'en');
+                if (!empty($display) && strtoupper($display) !== $code) {
+                    return $display;
+                }
+            }
+            return $code;
+        }
+
+        return $rawName;
+    }
+
+    /**
+     * Detect Geo location based on server headers (no fake fallback)
      */
     public static function detectGeo($ip)
     {
-        $country = $_SERVER['HTTP_CF_IPCOUNTRY'] ?? $_SERVER['GEOIP_COUNTRY_NAME'] ?? null;
-        $countryCode = $_SERVER['HTTP_CF_IPCOUNTRY'] ?? $_SERVER['GEOIP_COUNTRY_CODE'] ?? null;
-        $city = $_SERVER['GEOIP_CITY'] ?? null;
+        $cfCountry = strtoupper(trim((string)($_SERVER['HTTP_CF_IPCOUNTRY'] ?? '')));
+        if ($cfCountry === 'XX' || $cfCountry === 'T1') {
+            $cfCountry = '';
+        }
 
-        if (empty($country)) {
-            $country = 'United States';
-            $countryCode = 'US';
-            $city = 'Dallas';
+        $countryCode = $cfCountry !== '' ? $cfCountry : strtoupper(trim((string)($_SERVER['GEOIP_COUNTRY_CODE'] ?? '')));
+        $rawCountry = trim((string)($_SERVER['GEOIP_COUNTRY_NAME'] ?? ''));
+        $city = trim((string)($_SERVER['GEOIP_CITY'] ?? '')) ?: null;
+
+        $country = self::resolveCountryName($countryCode, $rawCountry);
+        if ($country === '') {
+            return [
+                'country' => null,
+                'country_code' => null,
+                'city' => null
+            ];
         }
 
         return [
             'country' => $country,
-            'country_code' => $countryCode ?: 'US',
+            'country_code' => $countryCode ?: null,
             'city' => $city
         ];
     }
@@ -561,8 +658,10 @@ class Analytics extends Model
      */
     public static function countryToFlag($code)
     {
-        if (empty($code) || strlen($code) !== 2) return '🌐';
-        $code = strtoupper($code);
+        $code = strtoupper(trim((string)$code));
+        if (!preg_match('/^[A-Z]{2}$/', $code) || $code === 'XX' || $code === 'T1') {
+            return '🌐';
+        }
         $first = ord($code[0]) - ord('A') + 0x1F1E6;
         $second = ord($code[1]) - ord('A') + 0x1F1E6;
         if (function_exists('mb_chr')) {

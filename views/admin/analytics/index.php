@@ -282,12 +282,14 @@ $sessionsChartJson = json_encode($sessions['chart'], JSON_UNESCAPED_SLASHES);
               <?php foreach ($topProducts as $tp): 
                 $sold = (int)($tp['units_sold'] ?? 0);
                 $rev = (float)($tp['total_revenue'] ?? 0);
-                $img = !empty($tp['featured_image']) ? asset($tp['featured_image']) : asset('assets/images/product-1.webp');
+                $img = (!empty($tp['featured_image']) && $tp['featured_image'] !== 'assets/images/vape-image.webp')
+                  ? asset($tp['featured_image'])
+                  : asset('assets/images/no-image.svg');
               ?>
                 <tr>
                   <td>
                     <div class="table-product-cell">
-                      <img src="<?= $img ?>" alt="<?= htmlspecialchars($tp['product_title']) ?>" class="table-product-thumb" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px;" onerror="this.src='<?= asset('assets/images/vape-image.webp') ?>'">
+                      <img src="<?= $img ?>" alt="<?= htmlspecialchars($tp['product_title']) ?>" class="table-product-thumb" style="width: 38px; height: 38px; object-fit: cover; border-radius: 6px;" onerror="this.onerror=null;this.src='<?= asset('assets/images/no-image.svg') ?>';">
                       <div class="table-product-info">
                         <span class="table-product-title font-semibold"><?= htmlspecialchars($tp['product_title']) ?></span>
                       </div>
@@ -415,7 +417,16 @@ $sessionsChartJson = json_encode($sessions['chart'], JSON_UNESCAPED_SLASHES);
     <div class="admin-card-body">
       <div class="device-donut-wrap mb-md text-center">
         <!-- Responsive Donut Representation -->
-        <svg viewBox="0 0 100 100" class="donut-svg" style="width: 120px; height: 120px;">
+        <?php
+          $topDevice = $devices[0] ?? ['name' => 'Desktop', 'pct' => '0%'];
+          foreach ($devices as $dv) {
+            if ((float)($dv['raw_pct'] ?? 0) > (float)($topDevice['raw_pct'] ?? 0)) {
+              $topDevice = $dv;
+            }
+          }
+        ?>
+        <svg viewBox="0 0 42 42" class="donut-svg" style="width: 148px; height: 148px;">
+          <circle cx="21" cy="21" r="15.91549431" fill="transparent" stroke="#f1f5f9" stroke-width="5"></circle>
           <?php
             $accumPct = 0;
             foreach ($devices as $d):
@@ -425,9 +436,10 @@ $sessionsChartJson = json_encode($sessions['chart'], JSON_UNESCAPED_SLASHES);
               $dashOffset = 25 - $accumPct;
               $accumPct += $pct;
           ?>
-            <circle cx="50" cy="50" r="15.915" fill="transparent" stroke="<?= $d['color'] ?>" stroke-width="6" stroke-dasharray="<?= $dashArray ?>" stroke-dashoffset="<?= $dashOffset ?>"></circle>
+            <circle cx="21" cy="21" r="15.91549431" fill="transparent" stroke="<?= $d['color'] ?>" stroke-width="5" stroke-dasharray="<?= $dashArray ?>" stroke-dashoffset="<?= $dashOffset ?>"></circle>
           <?php endforeach; ?>
-          <text x="50" y="54" font-size="12" font-weight="700" text-anchor="middle" fill="#0f172a"><?= $devices[0]['pct'] ?? '0%' ?></text>
+          <text x="21" y="20.5" font-size="6.2" font-weight="800" text-anchor="middle" fill="#0f172a"><?= $topDevice['pct'] ?? '0%' ?></text>
+          <text x="21" y="26.2" font-size="3.3" font-weight="600" text-anchor="middle" fill="#64748b"><?= htmlspecialchars($topDevice['name'] ?? '') ?></text>
         </svg>
       </div>
 
@@ -457,20 +469,24 @@ $sessionsChartJson = json_encode($sessions['chart'], JSON_UNESCAPED_SLASHES);
     </div>
     <div class="admin-card-body">
       <ul class="analytics-bar-list" id="locationList">
-        <?php foreach ($locations as $loc): ?>
-          <li class="analytics-bar-item">
-            <div class="bar-header">
-              <span class="bar-name d-flex align-center gap-xs">
-                <span class="country-flag"><?= $loc['flag'] ?></span>
-                <?= htmlspecialchars($loc['country']) ?>
-              </span>
-              <span class="bar-val"><strong><?= number_format($loc['count']) ?></strong> <span class="text-muted text-xs">(<?= $loc['pct'] ?>)</span></span>
-            </div>
-            <div class="bar-track">
-              <div class="bar-fill" style="width: <?= $loc['bar_pct'] ?>; background: #059669;"></div>
-            </div>
-          </li>
-        <?php endforeach; ?>
+        <?php if (!empty($locations)): ?>
+          <?php foreach ($locations as $loc): ?>
+            <li class="analytics-bar-item">
+              <div class="bar-header">
+                <span class="bar-name d-flex align-center gap-xs">
+                  <span class="country-flag"><?= $loc['flag'] ?></span>
+                  <?= htmlspecialchars($loc['country']) ?>
+                </span>
+                <span class="bar-val"><strong><?= number_format($loc['count']) ?></strong> <span class="text-muted text-xs">(<?= $loc['pct'] ?>)</span></span>
+              </div>
+              <div class="bar-track">
+                <div class="bar-fill" style="width: <?= $loc['bar_pct'] ?>; background: #059669;"></div>
+              </div>
+            </li>
+          <?php endforeach; ?>
+        <?php else: ?>
+          <li class="text-center p-md text-muted">No location data recorded yet.</li>
+        <?php endif; ?>
       </ul>
     </div>
   </div>
