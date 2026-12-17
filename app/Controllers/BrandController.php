@@ -50,6 +50,13 @@ class BrandController extends Controller
             return;
         }
 
+        $isAdminPreview = (!empty($_GET['preview']) && class_exists('\\App\\Core\\AdminAuth') && \App\Core\AdminAuth::check());
+        if (isset($brand['is_active']) && (int)$brand['is_active'] === 0 && !$isAdminPreview) {
+            http_response_code(404);
+            $this->render('errors.404', ['uri' => 'Brand Not Found: ' . htmlspecialchars($slug)]);
+            return;
+        }
+
         // Canonical URL enforcement (redirect /brands/slug to /brand/slug)
         $rawUri = $_SERVER['REQUEST_URI'] ?? '';
         $canonicalUrl = Brand::getUrl($brand);
