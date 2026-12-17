@@ -667,32 +667,10 @@ class Analytics extends Model
         }
 
         if ($code !== '' && strlen($code) === 2) {
-            static $map = [
-                'AE' => 'United Arab Emirates', 'AR' => 'Argentina', 'AT' => 'Austria',
-                'AU' => 'Australia', 'BD' => 'Bangladesh', 'BE' => 'Belgium',
-                'BH' => 'Bahrain', 'BR' => 'Brazil', 'CA' => 'Canada',
-                'CH' => 'Switzerland', 'CN' => 'China', 'DE' => 'Germany',
-                'DK' => 'Denmark', 'EG' => 'Egypt', 'ES' => 'Spain',
-                'FI' => 'Finland', 'FR' => 'France', 'GB' => 'United Kingdom',
-                'GR' => 'Greece', 'HK' => 'Hong Kong', 'ID' => 'Indonesia',
-                'IE' => 'Ireland', 'IN' => 'India', 'IT' => 'Italy',
-                'JP' => 'Japan', 'KE' => 'Kenya', 'KR' => 'South Korea',
-                'KW' => 'Kuwait', 'LK' => 'Sri Lanka', 'MX' => 'Mexico',
-                'MY' => 'Malaysia', 'NG' => 'Nigeria', 'NL' => 'Netherlands',
-                'NO' => 'Norway', 'NP' => 'Nepal', 'NZ' => 'New Zealand',
-                'OM' => 'Oman', 'PH' => 'Philippines', 'PK' => 'Pakistan',
-                'PL' => 'Poland', 'PT' => 'Portugal', 'QA' => 'Qatar',
-                'RU' => 'Russia', 'SA' => 'Saudi Arabia', 'SE' => 'Sweden',
-                'SG' => 'Singapore', 'TH' => 'Thailand', 'TR' => 'Turkey',
-                'TW' => 'Taiwan', 'UA' => 'Ukraine', 'UK' => 'United Kingdom',
-                'US' => 'United States', 'VN' => 'Vietnam', 'ZA' => 'South Africa',
-            ];
-            if (isset($map[$code])) {
-                return $map[$code];
-            }
+            $isoCode = ($code === 'UK') ? 'GB' : $code;
             if (class_exists('\Locale')) {
-                $display = \Locale::getDisplayRegion('-' . $code, 'en');
-                if (!empty($display) && strtoupper($display) !== $code) {
+                $display = \Locale::getDisplayRegion('-' . $isoCode, 'en');
+                if (!empty($display) && strtoupper($display) !== $isoCode && strcasecmp($display, 'Unknown Region') !== 0) {
                     return $display;
                 }
             }
