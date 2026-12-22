@@ -1,9 +1,9 @@
 # Disable directory browsing
 Options -Indexes
 
-# Prevent search engine indexing across all responses (HTML, images, PDFs, etc.)
+# Allow search engine indexing
 <IfModule mod_headers.c>
-    Header set X-Robots-Tag "noindex, nofollow"
+    Header set X-Robots-Tag "index, follow"
 </IfModule>
 
 # Block direct web access to sensitive files
@@ -20,6 +20,10 @@ Options -Indexes
 <IfModule mod_rewrite.c>
     RewriteEngine On
     # RewriteBase is intentionally omitted so it works dynamically under any folder name or domain root
+
+    # 301 Redirect www.infinityvapeshop.com to https://infinityvapeshop.com
+    RewriteCond %{HTTP_HOST} ^www\.infinityvapeshop\.com$ [NC]
+    RewriteRule ^(.*)$ https://infinityvapeshop.com/$1 [R=301,L]
 
     # Block direct access to internal application directories
     RewriteRule ^(app|config|storage|views)/ - [F,L]
