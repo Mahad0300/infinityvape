@@ -143,7 +143,7 @@ if ($db) {
                     $path = rawurlencode($row['slug']);
                 }
                 $lastmod = $row['updated_at'] ?? ($row['created_at'] ?? null);
-                echo $renderUrlNode($path, $lastmod, 'weekly', '0.85');
+                echo $renderUrlNode($path, $lastmod, 'weekly', '0.9');
             }
         } catch (\Throwable $e) {
             error_log('Sitemap collections error: ' . $e->getMessage());
@@ -163,7 +163,7 @@ if ($db) {
             ");
             while ($row = $brandStmt->fetch(PDO::FETCH_ASSOC)) {
                 $lastmod = $row['updated_at'] ?? ($row['created_at'] ?? null);
-                echo $renderUrlNode('brand/' . rawurlencode($row['slug']), $lastmod, 'weekly', '0.8');
+                echo $renderUrlNode('brand/' . rawurlencode($row['slug']), $lastmod, 'weekly', '0.9');
             }
         } catch (\Throwable $e) {
             error_log('Sitemap brands error: ' . $e->getMessage());
@@ -226,7 +226,7 @@ if ($db) {
             ");
             while ($row = $blogStmt->fetch(PDO::FETCH_ASSOC)) {
                 $lastmod = $row['updated_at'] ?? ($row['published_at'] ?? null);
-                echo $renderUrlNode(rawurlencode($row['slug']), $lastmod, 'monthly', '0.7');
+                echo $renderUrlNode(rawurlencode($row['slug']), $lastmod, 'monthly', '0.8');
             }
         } catch (\Throwable $e) {
             error_log('Sitemap blog posts error: ' . $e->getMessage());
