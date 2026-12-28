@@ -203,6 +203,52 @@ include dirname(__DIR__) . '/includes/header.php';
         </div>
 
         <!-- ==============================================
+             BLOG FAQS ACCORDION SECTION
+             ============================================== -->
+        <?php $postFaqs = $postFaqs ?? []; ?>
+        <?php if (!empty($postFaqs)): ?>
+        <section class="category-faqs-section" id="blogFaqsSection">
+          <h2 class="category-faqs-title">Frequently Asked Questions</h2>
+          <div class="category-faqs-list">
+            <?php foreach ($postFaqs as $idx => $faq): ?>
+              <div class="category-faq-item <?= ($idx === 0) ? 'open' : '' ?>">
+                <h3 class="category-faq-heading">
+                  <button type="button" class="category-faq-question-btn" aria-expanded="<?= ($idx === 0) ? 'true' : 'false' ?>">
+                    <span class="faq-q-text"><?= htmlspecialchars($faq['question']) ?></span>
+                    <span class="faq-q-chevron" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5">
+                        <polyline points="6 9 12 15 18 9"></polyline>
+                      </svg>
+                    </span>
+                  </button>
+                </h3>
+                <div class="category-faq-answer-collapse">
+                  <div class="category-faq-answer-inner">
+                    <p><?= nl2br(htmlspecialchars($faq['answer'])) ?></p>
+                  </div>
+                </div>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        </section>
+        <script>
+        (function() {
+          var sec = document.getElementById('blogFaqsSection');
+          if (!sec) return;
+          sec.addEventListener('click', function(e) {
+            var btn = e.target.closest('.category-faq-question-btn');
+            if (!btn) return;
+            var item = btn.closest('.category-faq-item');
+            if (!item) return;
+            var isOpen = item.classList.contains('open');
+            item.classList.toggle('open', !isOpen);
+            btn.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+          });
+        })();
+        </script>
+        <?php endif; ?>
+
+        <!-- ==============================================
              SOCIAL SHARE LINKS (Footer-style Circular UI)
              ============================================== -->
         <?php $shareUrl = urlencode(url(urlencode($postSlug))); $shareTitle = urlencode($postTitle); ?>

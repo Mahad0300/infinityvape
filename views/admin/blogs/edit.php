@@ -1,6 +1,11 @@
 <?php
 $page_title = 'Edit Blog Post | Vape Store Admin';
 $current_admin_page = 'blogs';
+$post = $post ?? [];
+$categories = $categories ?? [];
+$products = $products ?? [];
+$faqs = $faqs ?? [];
+$error = $error ?? '';
 include dirname(__DIR__) . '/includes/header.php';
 ?>
 
@@ -133,6 +138,99 @@ include dirname(__DIR__) . '/includes/header.php';
           <textarea name="content" id="blogContentInput" style="display:none;"><?= htmlspecialchars($post['content'] ?? '') ?></textarea>
         </div>
       </div>
+
+      <!-- Frequently Asked Questions (FAQs Builder) -->
+      <?php $faqs = $faqs ?? []; ?>
+      <div class="admin-card">
+        <div class="admin-card-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h2 class="admin-card-title">Frequently Asked Questions</h2>
+            <p class="form-help-text" style="margin-top: 4px;">Optional FAQs displayed as an accordion at the bottom of this blog article.</p>
+          </div>
+          <button type="button" class="btn-admin btn-admin-secondary" id="btnAddBlogFaqRow" style="padding: 7px 14px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>Add FAQ</span>
+          </button>
+        </div>
+        <div class="admin-card-body">
+          <div id="blogFaqsContainer">
+            <?php if (!empty($faqs)): ?>
+              <?php foreach ($faqs as $fIndex => $faq): ?>
+                <div class="blog-faq-item-card" style="border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; padding: 16px; background: #fff; margin-bottom: 14px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                    <span class="faq-row-badge" style="font-size: 12px; font-weight: 700; color: #082142; background: #f1f5f9; padding: 3px 8px; border-radius: 4px;">FAQ #<?= $fIndex + 1 ?></span>
+                    <button type="button" class="btn-remove-blog-faq" style="border: none; background: none; color: #ef4444; cursor: pointer; font-size: 12px; font-weight: 600;">Remove</button>
+                  </div>
+                  <div class="admin-form-group" style="margin-bottom: 10px;">
+                    <label class="admin-form-label" style="font-size: 13px;">Question</label>
+                    <input type="text" name="faqs[<?= $fIndex ?>][question]" class="admin-form-input faq-q-input" placeholder="e.g. How long does a disposable vape last?" value="<?= htmlspecialchars($faq['question'] ?? '') ?>" required>
+                  </div>
+                  <div class="admin-form-group" style="margin-bottom: 0;">
+                    <label class="admin-form-label" style="font-size: 13px;">Answer</label>
+                    <textarea name="faqs[<?= $fIndex ?>][answer]" class="admin-form-textarea faq-a-input" rows="2" placeholder="Write a concise, helpful answer..." required><?= htmlspecialchars($faq['answer'] ?? '') ?></textarea>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </div>
+          <div id="emptyBlogFaqsNotice" style="<?= !empty($faqs) ? 'display: none;' : 'display: block;' ?> padding: 28px 20px; text-align: center; border: 1px dashed var(--border-color, #e2e8f0); border-radius: 8px; background: #fafbfc;">
+            <p style="font-weight: 600; color: #475569; margin: 0 0 4px 0; font-size: 14px;">No FAQs added yet</p>
+            <p style="font-size: 13px; color: #94a3b8; margin: 0;">Click "Add FAQ" above to add a question and answer for this blog post.</p>
+          </div>
+        </div>
+      </div>
+      <script>
+      (function() {
+        var container = document.getElementById('blogFaqsContainer');
+        var emptyNotice = document.getElementById('emptyBlogFaqsNotice');
+        var addBtn = document.getElementById('btnAddBlogFaqRow');
+        if (!container || !addBtn) return;
+        function reindex() {
+          var cards = container.querySelectorAll('.blog-faq-item-card');
+          cards.forEach(function(card, idx) {
+            var badge = card.querySelector('.faq-row-badge');
+            if (badge) badge.textContent = 'FAQ #' + (idx + 1);
+            var qInput = card.querySelector('.faq-q-input');
+            var aInput = card.querySelector('.faq-a-input');
+            if (qInput) qInput.name = 'faqs[' + idx + '][question]';
+            if (aInput) aInput.name = 'faqs[' + idx + '][answer]';
+          });
+          if (emptyNotice) emptyNotice.style.display = cards.length === 0 ? 'block' : 'none';
+        }
+        container.addEventListener('click', function(e) {
+          var btn = e.target.closest('.btn-remove-blog-faq');
+          if (btn) {
+            var card = btn.closest('.blog-faq-item-card');
+            if (card) card.remove();
+            reindex();
+          }
+        });
+        addBtn.addEventListener('click', function() {
+          var idx = container.querySelectorAll('.blog-faq-item-card').length;
+          var div = document.createElement('div');
+          div.className = 'blog-faq-item-card';
+          div.style.cssText = 'border: 1px solid var(--border-color, #e2e8f0); border-radius: 8px; padding: 16px; background: #fff; margin-bottom: 14px;';
+          div.innerHTML =
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">' +
+              '<span class="faq-row-badge" style="font-size:12px;font-weight:700;color:#082142;background:#f1f5f9;padding:3px 8px;border-radius:4px;">FAQ #' + (idx + 1) + '</span>' +
+              '<button type="button" class="btn-remove-blog-faq" style="border:none;background:none;color:#ef4444;cursor:pointer;font-size:12px;font-weight:600;">Remove</button>' +
+            '</div>' +
+            '<div class="admin-form-group" style="margin-bottom:10px;">' +
+              '<label class="admin-form-label" style="font-size:13px;">Question</label>' +
+              '<input type="text" name="faqs[' + idx + '][question]" class="admin-form-input faq-q-input" placeholder="e.g. How long does a disposable vape last?" required>' +
+            '</div>' +
+            '<div class="admin-form-group" style="margin-bottom:0;">' +
+              '<label class="admin-form-label" style="font-size:13px;">Answer</label>' +
+              '<textarea name="faqs[' + idx + '][answer]" class="admin-form-textarea faq-a-input" rows="2" placeholder="Write a concise, helpful answer..." required></textarea>' +
+            '</div>';
+          container.appendChild(div);
+          reindex();
+        });
+      })();
+      </script>
 
       <!-- Card: Search Engine Listing (SEO) -->
       <div class="admin-card">

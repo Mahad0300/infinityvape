@@ -616,10 +616,61 @@ class BlogPost extends Model
         if (!$db) return false;
 
         try {
+            try {
+                $db->prepare("DELETE FROM blog_faqs WHERE post_id = ?")->execute([(int)$id]);
+            } catch (\Throwable $e) {}
             $stmt = $db->prepare("DELETE FROM blog_posts WHERE id = ?");
             return $stmt->execute([(int)$id]);
         } catch (\Exception $e) {
             error_log("BlogPost::delete() error: " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Get FAQs for a specific blog post
+     */
+    public static function getFaqs($postId): array
+    {
+        $db = self::getDB();
+        if (!$db || empty($postId)) return [];
+
+        try {
+            $stmt = $db->prepare("SELECT id, question, answer, sort_order FROM blog_faqs WHERE post_id = ? ORDER BY sort_order ASC, id ASC");
+            $stmt->execute([(int)$postId]);
+            $faqs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            return !empty($faqs) ? $faqs : [];
+        } catch (\Throwable $e) {
+            error_log("BlogPost::getFaqs() error: " . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Save/Replace FAQs for a blog post
+     */
+    public static function saveFaqs($postId, array $faqs): bool
+    {
+        $db = self::getDB();
+        if (!$db || empty($postId)) return false;
+
+        try {
+            $db->prepare("DELETE FROM blog_faqs WHERE post_id = ?")->execute([(int)$postId]);
+
+            if (!empty($faqs)) {
+                $stmt = $db->prepare("INSERT INTO blog_faqs (post_id, question, answer, sort_order) VALUES (?, ?, ?, ?)");
+                $order = 1;
+                foreach ($faqs as $faq) {
+                    $question = trim((string)($faq['question'] ?? ''));
+                    $answer = trim((string)($faq['answer'] ?? ''));
+                    if ($question !== '' && $answer !== '') {
+                        $stmt->execute([(int)$postId, $question, $answer, $order++]);
+                    }
+                }
+            }
+            return true;
+        } catch (\Throwable $e) {
+            error_log("BlogPost::saveFaqs() error: " . $e->getMessage());
             return false;
         }
     }

@@ -168,12 +168,14 @@ class BlogController extends Controller
         $popularPosts = BlogPost::latest(3);
         $archiveMonths = BlogPost::getArchiveMonths();
         $totalPostsCount = BlogPost::countActive();
+        $postFaqs = !empty($post['id']) ? BlogPost::getFaqs($post['id']) : [];
 
         $this->render('front.blog.detail', [
             'page_title'      => !empty($post['meta_title']) ? $post['meta_title'] : ($post['title'] . ' | Infinity Vape Shop Blog'),
             'meta_description'=> !empty($post['meta_desc']) ? $post['meta_desc'] : ($post['excerpt'] ?? ''),
             'page_js'         => 'blog',
             'post'            => $post,
+            'postFaqs'        => $postFaqs,
             'relatedPosts'    => $relatedPosts,
             'categories'      => $categories,
             'recentPosts'     => $recentPosts,

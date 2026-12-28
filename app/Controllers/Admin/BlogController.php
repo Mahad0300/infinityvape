@@ -124,6 +124,9 @@ class BlogController extends AdminController
 
             $newId = BlogPost::create($data);
             if ($newId) {
+                if (!empty($_POST['faqs']) && is_array($_POST['faqs'])) {
+                    BlogPost::saveFaqs($newId, $_POST['faqs']);
+                }
                 $this->redirect('admin/blogs?success=' . urlencode('Blog post created successfully'));
                 return;
             } else {
@@ -160,6 +163,7 @@ class BlogController extends AdminController
             'current_admin_page' => 'blogs',
             'page_script'        => 'edit-blog.js',
             'post'               => $post,
+            'faqs'               => BlogPost::getFaqs($id),
             'categories'         => $categories,
             'products'           => $products,
             'success'            => $_GET['success'] ?? null,
@@ -244,6 +248,7 @@ class BlogController extends AdminController
             ];
 
             if (BlogPost::update($id, $data)) {
+                BlogPost::saveFaqs($id, is_array($_POST['faqs'] ?? null) ? $_POST['faqs'] : []);
                 $this->redirect('admin/blogs?success=' . urlencode('Blog post updated successfully'));
                 return;
             } else {
