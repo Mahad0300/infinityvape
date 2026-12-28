@@ -588,7 +588,7 @@ include dirname(__DIR__) . '/includes/header.php';
     <section class="category-bottom-description">
       <div class="category-bottom-text-wrap" id="categoryBottomTextWrap">
         <div class="category-bottom-text">
-          <?= $longDesc ?>
+          <?= preg_replace('/<(\/?)h1(\b[^>]*)>/i', '<$1h2$2>', (string)$longDesc) ?>
         </div>
       </div>
       <button type="button" class="btn-read-more-toggle" id="btnReadMoreToggle" aria-expanded="false">

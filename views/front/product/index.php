@@ -16,6 +16,17 @@ if (!isset($product) || empty($product)) {
   }
 }
 
+$contextualBrand = $contextualBrand ?? null;
+$productHighlights = $productHighlights ?? [];
+$productSpecs = $productSpecs ?? [];
+$productVariants = $productVariants ?? [];
+$productFaqs = $productFaqs ?? [];
+$productReviews = $productReviews ?? [];
+$relatedPosts = $relatedPosts ?? [];
+$productImages = $productImages ?? [];
+$relatedProducts = $relatedProducts ?? [];
+$fbtProducts = $fbtProducts ?? [];
+
 $productTitle = $product['title'] ?? ($product['name'] ?? 'Product Details');
 $brandName = !empty($contextualBrand['name']) ? $contextualBrand['name'] : ($product['brand'] ?? 'Vape Brand');
 $brandSlug = !empty($contextualBrand['slug']) ? $contextualBrand['slug'] : ($product['brand_slug'] ?? strtolower(trim(preg_replace('/[^A-Za-z0-9-]+/', '-', $brandName))));
@@ -881,7 +892,7 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
       <?php if ($hasDesc): ?>
       <div class="product-tab-pane <?= $firstTabId === 'tab-description' ? 'active' : '' ?>" id="tab-description" role="tabpanel" aria-labelledby="btn-tab-description">
         <div class="tab-description-content">
-          <?= $product['long_desc'] ?>
+          <?= preg_replace('/<(\/?)h1(\b[^>]*)>/i', '<$1h2$2>', (string)$product['long_desc']) ?>
         </div>
       </div>
       <?php endif; ?>
@@ -892,7 +903,7 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
         <div class="tab-specs-table-wrap">
           <?php if ($hasRichSpecs): ?>
             <div class="tab-specs-rich-content">
-              <?= $specsRichContent ?>
+              <?= preg_replace('/<(\/?)h1(\b[^>]*)>/i', '<$1h2$2>', (string)$specsRichContent) ?>
             </div>
           <?php else: ?>
             <table class="tab-specs-table">
@@ -1031,7 +1042,7 @@ $firstTabId = !empty($tabs) ? array_key_first($tabs) : null;
         <div class="tab-related-posts-content">
           <?php if (!empty($product['related_posts_content'])): ?>
             <div class="related-posts-rich-text">
-              <?= $product['related_posts_content'] ?>
+              <?= preg_replace('/<(\/?)h1(\b[^>]*)>/i', '<$1h2$2>', (string)$product['related_posts_content']) ?>
             </div>
           <?php endif; ?>
 

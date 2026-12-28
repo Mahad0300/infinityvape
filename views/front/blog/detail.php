@@ -194,7 +194,7 @@ include dirname(__DIR__) . '/includes/header.php';
                 $contentHtml
             );
           ?>
-            <?= $contentHtml ?>
+            <?= preg_replace('/<(\/?)h1(\b[^>]*)>/i', '<$1h2$2>', (string)$contentHtml) ?>
           <?php elseif (!empty($post['excerpt'])): ?>
             <p class="lead-excerpt" style="font-size: 16px; line-height: 1.8; color: var(--color-text-main);"><?= nl2br(htmlspecialchars($post['excerpt'])) ?></p>
           <?php else: ?>
