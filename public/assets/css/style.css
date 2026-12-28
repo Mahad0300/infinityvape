@@ -9417,9 +9417,8 @@ a.blog-tag-pill.active {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  margin-top: 40px;
-  padding-top: 24px;
-  border-top: 1px solid #e2e8f0;
+  margin-top: 20px;
+  padding-top: 20px;
   width: 100%;
   max-width: 100%;
 }
