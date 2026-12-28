@@ -690,7 +690,7 @@ input:checked + .toggle-slider:before {
 
             <!-- Live Preview -->
             <label style="display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.05em;">Live Preview</label>
-            <div id="fdaPreviewBar" style="background: #000000; color: #ffffff; padding: 8px 16px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 6px; margin-bottom: 14px; transition: opacity 0.2s ease; <?= empty($announcements['fda_warning_active']) ? 'opacity: 0.4;' : '' ?>">
+            <div id="fdaPreviewBar" style="background: #082142; color: #ffffff; padding: 8px 16px; text-align: center; font-size: 12px; font-weight: 700; border-radius: 6px; margin-bottom: 14px; transition: opacity 0.2s ease; <?= empty($announcements['fda_warning_active']) ? 'opacity: 0.4;' : '' ?>">
               <span id="fdaPreviewText"><?= $announcements['fda_warning_text'] ?></span>
             </div>
 
@@ -718,7 +718,7 @@ input:checked + .toggle-slider:before {
 
             <!-- Live Preview -->
             <label style="display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.05em;">Live Preview</label>
-            <div id="promoPreviewBar" style="background: #111827; color: #f97316; padding: 10px 16px; text-align: center; font-size: 13px; font-weight: 700; border-radius: 6px; margin-bottom: 14px; transition: opacity 0.2s ease; <?= empty($announcements['promo_bar_active']) ? 'opacity: 0.4;' : '' ?>">
+            <div id="promoPreviewBar" style="background: #082142; color: #ffffffff; padding: 10px 16px; text-align: center; font-size: 13px; font-weight: 700; border-radius: 6px; margin-bottom: 14px; transition: opacity 0.2s ease; <?= empty($announcements['promo_bar_active']) ? 'opacity: 0.4;' : '' ?>">
               <span id="promoPreviewText"><?= e($announcements['promo_bar_text']) ?></span>
             </div>
 
