@@ -365,14 +365,14 @@ $renderDesktopNavItem = function ($item) use ($formatNavUrl) {
           </a>
 
           <!-- Cart Icon with Badge -->
-          <a href="cart.php" class="header-action-btn" id="headerCartBtn" aria-label="Shopping Cart" title="Shopping Cart">
+          <button type="button" class="header-action-btn" id="headerCartBtn" aria-label="Shopping Cart" title="Shopping Cart">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="9" cy="21" r="1"></circle>
               <circle cx="20" cy="21" r="1"></circle>
               <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
             </svg>
             <span class="header-cart-badge" style="display: none;" data-count="0"></span>
-          </a>
+          </button>
 
           <!-- Search icon. On desktop it opens the bar between the logo and these icons. -->
           <button type="button" class="header-action-btn header-search-toggle" id="headerSearchToggle" aria-label="Open search" aria-expanded="false" aria-controls="headerSearchForm">
