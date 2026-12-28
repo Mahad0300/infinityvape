@@ -476,7 +476,26 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (noProductsBox) {
-      noProductsBox.style.display = totalEligible === 0 ? 'block' : 'none';
+      if (totalEligible === 0) {
+        if (noProductsBox.children.length === 0) {
+          const resetUrl = noProductsBox.getAttribute('data-reset-url');
+          const actionHtml = resetUrl
+            ? `<a href="${resetUrl}" class="quick-pill-btn active" style="padding: 10px 24px; font-size: 13px; display: inline-block;">Reset Filters</a>`
+            : `<button type="button" onclick="document.getElementById('btnResetAllFilters').click();" class="quick-pill-btn active" style="padding: 10px 24px; font-size: 13px;">Reset Filters</button>`;
+          noProductsBox.innerHTML = `
+            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#94a3b8" stroke-width="1.5" style="margin-bottom: 16px;">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              <line x1="8" y1="11" x2="14" y2="11"></line>
+            </svg>
+            <h3 style="font-size: 18px; font-weight: 700; color: #1e293b; margin: 0 0 8px 0;">No Matching Items</h3>
+            <p style="font-size: 14px; color: #64748b; margin: 0 0 20px 0;">There are no items matching your selected filter criteria.</p>
+            ${actionHtml}`;
+        }
+        noProductsBox.style.display = 'block';
+      } else {
+        noProductsBox.style.display = 'none';
+      }
     }
 
     if (currentPage > totalPages) currentPage = totalPages;

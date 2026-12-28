@@ -1,5 +1,5 @@
 <IfModule mod_headers.c>
-    Header set X-Robots-Tag "noindex, nofollow"
+    Header set X-Robots-Tag "index, follow"
 </IfModule>
 
 <IfModule mod_rewrite.c>
