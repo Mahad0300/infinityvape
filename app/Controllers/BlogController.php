@@ -147,6 +147,16 @@ class BlogController extends Controller
             }
         }
 
+        // Blog Status Access Control:
+        // Draft/Hidden posts return 404 on storefront even via direct URL.
+        // Only authenticated admins with explicit ?preview=admin can preview.
+        $isAdminPreview = (!empty($_GET['preview']) && class_exists('\\App\\Core\\AdminAuth') && \App\Core\AdminAuth::check());
+        if (empty($post['is_active']) && !$isAdminPreview) {
+            http_response_code(404);
+            $this->render('errors.404', ['uri' => 'Blog Post Not Found: ' . htmlspecialchars($slug)]);
+            return;
+        }
+
         // Related posts based on category
         $relatedPosts = [];
         $catSlugs = !empty($post['categories']) ? array_column($post['categories'], 'slug') : (!empty($post['category_slug']) ? [$post['category_slug']] : []);
