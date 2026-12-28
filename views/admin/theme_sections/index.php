@@ -4,7 +4,12 @@ $current_admin_page = 'theme-sections';
 include dirname(__DIR__) . '/includes/header.php';
 
 $activeTab = $activeTab ?? 'hero';
+$heroSlides = $heroSlides ?? \App\Models\ThemeSection::getHeroSlides();
+$announcements = $announcements ?? \App\Models\ThemeSection::getAnnouncementBars();
+$twinBanners = $twinBanners ?? \App\Models\ThemeSection::getTwinBanners();
 $seoContent = $seoContent ?? \App\Models\ThemeSection::getSeoContent();
+$success = $success ?? null;
+$error = $error ?? null;
 ?>
 
 <!-- Custom CSS for Modern Theme Sections Hub -->
@@ -550,7 +555,8 @@ input:checked + .toggle-slider:before {
                 <span style="display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 6px; background: #f97316; color: #fff; font-weight: 700; font-size: 12px;">
                   <?= $idx + 1 ?>
                 </span>
-                <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0;">Slide #<?= $idx + 1 ?>: <span class="slide-header-title"><?= e($slide['title']) ?></span></h3>
+                <?php $slideLabel = !empty($slide['image_url']) && function_exists('image_alt_from_path') ? image_alt_from_path($slide['image_url'], 'Banner #' . ($idx + 1)) : ('Banner #' . ($idx + 1)); ?>
+                <h3 style="font-size: 15px; font-weight: 700; color: #0f172a; margin: 0;">Slide #<?= $idx + 1 ?>: <span class="slide-header-title"><?= e($slideLabel) ?></span></h3>
               </div>
               <div style="display: flex; align-items: center; gap: 14px;">
                 <label class="toggle-switch-wrapper">
@@ -574,55 +580,41 @@ input:checked + .toggle-slider:before {
             <!-- Controls Grid -->
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
               
-              <!-- Form Fields -->
+              <!-- Form Fields (Image + Button Only) -->
               <div style="display: flex; flex-direction: column; gap: 12px;">
                 <div class="admin-form-group" style="margin: 0;">
-                  <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Badge / Pill Tag</label>
-                  <input type="text" name="slides[<?= $idx ?>][badge_text]" class="admin-form-input slide-badge-input" value="<?= e($slide['badge_text'] ?? 'NEW FLAVORS') ?>" placeholder="e.g. NEW FLAVORS">
-                </div>
-
-                <div class="admin-form-group" style="margin: 0;">
-                  <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Main Heading / Title <span style="color: #ef4444;">*</span></label>
-                  <input type="text" name="slides[<?= $idx ?>][title]" class="admin-form-input slide-title-input" value="<?= e($slide['title']) ?>" placeholder="e.g. Every Flavor. In Stock." required>
-                </div>
-
-                <div class="admin-form-group" style="margin: 0;">
-                  <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Subtitle / Description</label>
-                  <textarea name="slides[<?= $idx ?>][subtitle]" class="admin-form-input slide-subtitle-input" rows="2" placeholder="e.g. The full Foger Switch Pro lineup is here."><?= e($slide['subtitle']) ?></textarea>
+                  <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Banner Image <span style="color: #ef4444;">*</span></label>
+                  <div style="display: flex; gap: 8px; align-items: center;">
+                    <input type="text" name="slides[<?= $idx ?>][image_url]" class="admin-form-input slide-img-input" value="<?= e($slide['image_url'] ?? '') ?>" placeholder="e.g. assets/images/banners/hero-banner.webp" style="flex: 1;">
+                    <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="slide-img-file-input" style="display: none;">
+                    <button type="button" class="btn-admin btn-admin-secondary slide-upload-btn" style="white-space: nowrap; padding: 8px 12px; font-size: 12px;">Upload</button>
+                  </div>
+                  <small class="slide-alt-preview" style="display: block; margin-top: 5px; font-size: 11px; color: #64748b;">
+                    Alt text (auto from filename): <strong><?= e(!empty($slide['image_url']) && function_exists('image_alt_from_path') ? image_alt_from_path($slide['image_url'], 'Banner #' . ($idx + 1)) : ($slide['alt_text'] ?? 'Banner #' . ($idx + 1))) ?></strong>
+                  </small>
                 </div>
 
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                   <div class="admin-form-group" style="margin: 0;">
                     <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">CTA Button Text</label>
-                    <input type="text" name="slides[<?= $idx ?>][button_text]" class="admin-form-input slide-btn-text-input" value="<?= e($slide['button_text']) ?>" placeholder="e.g. Find Your Flavor">
+                    <input type="text" name="slides[<?= $idx ?>][button_text]" class="admin-form-input slide-btn-text-input" value="<?= e($slide['button_text'] ?? 'Shop Now') ?>" placeholder="e.g. Shop Now">
                   </div>
                   <div class="admin-form-group" style="margin: 0;">
                     <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">CTA Target URL</label>
-                    <input type="text" name="slides[<?= $idx ?>][button_url]" class="admin-form-input slide-btn-url-input" value="<?= e($slide['button_url']) ?>" placeholder="e.g. category?b=foger">
+                    <input type="text" name="slides[<?= $idx ?>][button_url]" class="admin-form-input slide-btn-url-input" value="<?= e($slide['button_url'] ?? '') ?>" placeholder="e.g. new-arrivals">
                   </div>
-                </div>
-
-                <div class="admin-form-group" style="margin: 0;">
-                  <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Banner Image Path</label>
-                  <input type="text" name="slides[<?= $idx ?>][image_url]" class="admin-form-input slide-img-input" value="<?= e($slide['image_url']) ?>" placeholder="e.g. assets/images/hero-banner.webp">
                 </div>
               </div>
 
-              <!-- Live Preview Card -->
+              <!-- Live Preview Card (Clean Image + Button Only) -->
               <div>
                 <label style="display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.05em;">Live Preview</label>
-                <div class="theme-card-preview" style="min-height: 200px;">
-                  <img src="<?= e($slide['image_url']) ?>" alt="Banner Preview" class="theme-card-preview-bg slide-preview-img" onerror="this.onerror=null;this.src='assets/images/no-image.svg'">
-                  <div class="theme-card-preview-overlay"></div>
-                  <div class="theme-card-preview-content" style="padding: 18px;">
-                    <div style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; background: rgba(249, 115, 22, 0.25); border: 1px solid rgba(249, 115, 22, 0.5); border-radius: 999px; color: #f97316; font-size: 10px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px;">
-                      <span style="width: 4px; height: 4px; background: #f97316; border-radius: 50%;"></span>
-                      <span class="slide-preview-badge"><?= e($slide['badge_text'] ?? 'NEW FLAVORS') ?></span>
-                    </div>
-                    <h3 class="slide-preview-title" style="font-size: 17px; font-weight: 800; color: #ffffff; line-height: 1.2; margin: 0 0 6px 0;"><?= e($slide['title']) ?></h3>
-                    <p class="slide-preview-subtitle" style="font-size: 12px; color: #e2e8f0; line-height: 1.35; margin: 0 0 12px 0;"><?= e($slide['subtitle']) ?></p>
-                    <div class="slide-preview-btn" style="display: inline-flex; align-items: center; gap: 5px; background: #f97316; color: #fff; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px;">
-                      <span class="slide-preview-btn-text"><?= e($slide['button_text']) ?></span>
+                <div class="theme-card-preview" style="min-height: 190px; position: relative; border-radius: 10px; overflow: hidden;">
+                  <?php $previewImgSrc = !empty($slide['image_url']) ? asset($slide['image_url']) : asset('assets/images/no-image.svg'); ?>
+                  <img src="<?= e($previewImgSrc) ?>" alt="Banner Preview" class="theme-card-preview-bg slide-preview-img" onerror="this.onerror=null;this.src='<?= e(asset('assets/images/no-image.svg')) ?>'">
+                  <div style="position: relative; z-index: 2; min-height: 190px; display: flex; align-items: flex-end; padding: 16px;">
+                    <div class="slide-preview-btn" style="display: inline-flex; align-items: center; gap: 6px; background: #0b2545; color: #fff; font-size: 11.5px; font-weight: 700; padding: 8px 16px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
+                      <span class="slide-preview-btn-text"><?= e($slide['button_text'] ?? 'Shop Now') ?></span>
                       <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5">
                         <line x1="5" y1="12" x2="19" y2="12"></line>
                         <polyline points="12 5 19 12 12 19"></polyline>

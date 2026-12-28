@@ -73,6 +73,52 @@ class ThemeSectionController extends AdminController
     }
 
     /**
+     * Asynchronously upload a Hero Banner image and return path + filename-based alt text
+     */
+    public function uploadHeroImage()
+    {
+        header('Content-Type: application/json');
+
+        if (!empty($_FILES['hero_image']['name']) && $_FILES['hero_image']['error'] === UPLOAD_ERR_OK) {
+            $fileTmp = $_FILES['hero_image']['tmp_name'];
+            $ext = strtolower(pathinfo($_FILES['hero_image']['name'], PATHINFO_EXTENSION));
+            $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+
+            if (!in_array($ext, $allowed, true)) {
+                echo json_encode(['success' => false, 'message' => 'Invalid image format. Allowed: JPG, PNG, WEBP, GIF.']);
+                exit;
+            }
+
+            $targetDir = ROOT_PATH . '/public/assets/images/banners/';
+            if (!is_dir($targetDir)) {
+                @mkdir($targetDir, 0777, true);
+            }
+
+            $base = pathinfo((string)$_FILES['hero_image']['name'], PATHINFO_FILENAME);
+            $base = preg_replace('/[^\p{L}\p{N}\-_ ]+/u', '', $base);
+            $base = trim((string)preg_replace('/\s+/', '-', $base), '-_. ');
+            if ($base === '') {
+                $base = 'banner-' . time();
+            }
+            $fileName = mb_substr($base, 0, 80) . '.' . $ext;
+            if (move_uploaded_file($fileTmp, $targetDir . $fileName)) {
+                $relativePath = 'assets/images/banners/' . $fileName;
+                $altText = function_exists('image_alt_from_path') ? image_alt_from_path($relativePath) : pathinfo($fileName, PATHINFO_FILENAME);
+                echo json_encode([
+                    'success'       => true,
+                    'url'           => asset($relativePath),
+                    'relative_path' => $relativePath,
+                    'alt_text'      => $altText
+                ]);
+                exit;
+            }
+        }
+
+        echo json_encode(['success' => false, 'message' => 'Failed to upload image.']);
+        exit;
+    }
+
+    /**
      * Save Twin Promo Banners
      */
     public function saveTwinBanners()

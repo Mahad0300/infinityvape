@@ -29,6 +29,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const subtitleInput = card.querySelector('.slide-subtitle-input');
     const btnTextInput = card.querySelector('.slide-btn-text-input');
     const imgInput = card.querySelector('.slide-img-input');
+    const fileInput = card.querySelector('.slide-img-file-input');
+    const uploadBtn = card.querySelector('.slide-upload-btn');
+    const altPreview = card.querySelector('.slide-alt-preview strong');
 
     const previewBadge = card.querySelector('.slide-preview-badge');
     const previewTitle = card.querySelector('.slide-preview-title');
@@ -36,6 +39,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const previewBtnText = card.querySelector('.slide-preview-btn-text');
     const previewImg = card.querySelector('.slide-preview-img');
     const headerTitle = card.querySelector('.slide-header-title');
+
+    const deriveAltFromPath = (pathStr) => {
+      if (!pathStr) return '';
+      const filePart = pathStr.split('?')[0].split('/').pop() || '';
+      const stem = filePart.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim();
+      return stem.replace(/\b\w/g, (c) => c.toUpperCase());
+    };
+
+    const resolvePreviewSrc = (val) => {
+      if (!val) return 'assets/images/no-image.svg';
+      if (/^(https?:\/\/|\/\/|data:)/i.test(val)) return val;
+      const base = (window.APP_BASE_URL || '').replace(/\/+$/, '');
+      return (base ? base + '/' : '') + val.replace(/^\/+/, '');
+    };
 
     if (badgeInput && previewBadge) {
       badgeInput.addEventListener('input', () => {
@@ -64,7 +81,51 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (imgInput && previewImg) {
       imgInput.addEventListener('input', () => {
-        previewImg.src = imgInput.value;
+        const val = imgInput.value.trim();
+        previewImg.src = resolvePreviewSrc(val);
+        const derivedAlt = deriveAltFromPath(val);
+        if (altPreview) {
+          altPreview.textContent = derivedAlt || 'Banner';
+        }
+        if (headerTitle && derivedAlt) {
+          headerTitle.textContent = derivedAlt;
+        }
+      });
+    }
+
+    if (uploadBtn && fileInput && imgInput) {
+      uploadBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        const origLabel = uploadBtn.textContent;
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = 'Uploading...';
+        try {
+          const fd = new FormData();
+          fd.append('hero_image', file);
+          const base = (window.APP_BASE_URL || '').replace(/\/+$/, '');
+          const res = await fetch((base ? base + '/' : '') + 'admin/theme-sections/upload-hero-image', {
+            method: 'POST',
+            body: fd
+          });
+          const data = await res.json();
+          if (data && data.success && data.relative_path) {
+            imgInput.value = data.relative_path;
+            if (previewImg) previewImg.src = data.url || resolvePreviewSrc(data.relative_path);
+            const finalAlt = data.alt_text || deriveAltFromPath(data.relative_path);
+            if (altPreview) altPreview.textContent = finalAlt;
+            if (headerTitle && finalAlt) headerTitle.textContent = finalAlt;
+          } else {
+            alert((data && data.message) || 'Image upload failed.');
+          }
+        } catch (err) {
+          alert('Failed to upload image. Please try again.');
+        } finally {
+          uploadBtn.disabled = false;
+          uploadBtn.textContent = origLabel;
+          fileInput.value = '';
+        }
       });
     }
 
@@ -142,50 +203,35 @@ document.addEventListener('DOMContentLoaded', () => {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: start;">
           <div style="display: flex; flex-direction: column; gap: 12px;">
             <div class="admin-form-group" style="margin: 0;">
-              <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Badge / Pill Tag</label>
-              <input type="text" name="slides[${newIndex}][badge_text]" class="admin-form-input slide-badge-input" value="FEATURED SPECIAL" placeholder="e.g. NEW FLAVORS">
-            </div>
-
-            <div class="admin-form-group" style="margin: 0;">
-              <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Main Heading / Title <span style="color: #ef4444;">*</span></label>
-              <input type="text" name="slides[${newIndex}][title]" class="admin-form-input slide-title-input" value="Premium Disposable Collection" placeholder="e.g. Every Flavor. In Stock." required>
-            </div>
-
-            <div class="admin-form-group" style="margin: 0;">
-              <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Subtitle / Description</label>
-              <textarea name="slides[${newIndex}][subtitle]" class="admin-form-input slide-subtitle-input" rows="2">Explore our top-rated disposables and e-liquids.</textarea>
+              <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Banner Image <span style="color: #ef4444;">*</span></label>
+              <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="text" name="slides[${newIndex}][image_url]" class="admin-form-input slide-img-input" value="" placeholder="e.g. assets/images/banners/hero-banner.webp" style="flex: 1;">
+                <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="slide-img-file-input" style="display: none;">
+                <button type="button" class="btn-admin btn-admin-secondary slide-upload-btn" style="white-space: nowrap; padding: 8px 12px; font-size: 12px;">Upload</button>
+              </div>
+              <small class="slide-alt-preview" style="display: block; margin-top: 5px; font-size: 11px; color: #64748b;">
+                Alt text (auto from filename): <strong>Banner #${newIndex + 1}</strong>
+              </small>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
               <div class="admin-form-group" style="margin: 0;">
                 <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">CTA Button Text</label>
-                <input type="text" name="slides[${newIndex}][button_text]" class="admin-form-input slide-btn-text-input" value="Shop Now" placeholder="e.g. Find Your Flavor">
+                <input type="text" name="slides[${newIndex}][button_text]" class="admin-form-input slide-btn-text-input" value="Shop Now" placeholder="e.g. Shop Now">
               </div>
               <div class="admin-form-group" style="margin: 0;">
                 <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">CTA Target URL</label>
-                <input type="text" name="slides[${newIndex}][button_url]" class="admin-form-input slide-btn-url-input" value="category" placeholder="e.g. category?b=foger">
+                <input type="text" name="slides[${newIndex}][button_url]" class="admin-form-input slide-btn-url-input" value="collections" placeholder="e.g. new-arrivals">
               </div>
-            </div>
-
-            <div class="admin-form-group" style="margin: 0;">
-              <label class="admin-form-label" style="font-weight: 600; font-size: 12px;">Banner Image Path</label>
-              <input type="text" name="slides[${newIndex}][image_url]" class="admin-form-input slide-img-input" value="" placeholder="e.g. assets/images/hero-banner.webp">
             </div>
           </div>
 
           <div>
             <label style="display: block; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; margin-bottom: 6px; letter-spacing: 0.05em;">Live Preview</label>
-            <div class="theme-card-preview" style="min-height: 200px;">
+            <div class="theme-card-preview" style="min-height: 190px; position: relative; border-radius: 10px; overflow: hidden;">
               <img src="assets/images/no-image.svg" alt="Banner Preview" class="theme-card-preview-bg slide-preview-img" onerror="this.onerror=null;this.src='assets/images/no-image.svg'">
-              <div class="theme-card-preview-overlay"></div>
-              <div class="theme-card-preview-content" style="padding: 18px;">
-                <div style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; background: rgba(249, 115, 22, 0.25); border: 1px solid rgba(249, 115, 22, 0.5); border-radius: 999px; color: #f97316; font-size: 10px; font-weight: 800; text-transform: uppercase; margin-bottom: 8px;">
-                  <span style="width: 4px; height: 4px; background: #f97316; border-radius: 50%;"></span>
-                  <span class="slide-preview-badge">FEATURED SPECIAL</span>
-                </div>
-                <h3 class="slide-preview-title" style="font-size: 17px; font-weight: 800; color: #ffffff; line-height: 1.2; margin: 0 0 6px 0;">Premium Disposable Collection</h3>
-                <p class="slide-preview-subtitle" style="font-size: 12px; color: #e2e8f0; line-height: 1.35; margin: 0 0 12px 0;">Explore our top-rated disposables and e-liquids.</p>
-                <div class="slide-preview-btn" style="display: inline-flex; align-items: center; gap: 5px; background: #f97316; color: #fff; font-size: 11px; font-weight: 700; padding: 7px 14px; border-radius: 6px;">
+              <div style="position: relative; z-index: 2; min-height: 190px; display: flex; align-items: flex-end; padding: 16px;">
+                <div class="slide-preview-btn" style="display: inline-flex; align-items: center; gap: 6px; background: #0b2545; color: #fff; font-size: 11.5px; font-weight: 700; padding: 8px 16px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);">
                   <span class="slide-preview-btn-text">Shop Now</span>
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5">
                     <line x1="5" y1="12" x2="19" y2="12"></line>

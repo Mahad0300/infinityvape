@@ -98,16 +98,50 @@ class ThemeSection extends Model
             }
         }
 
-        // Default initial slide
+        // Default 4 hero banners
         return [
             [
                 'id'          => 1,
-                'badge_text'  => 'NEW FLAVORS',
-                'title'       => 'Every Flavor. In Stock.',
-                'subtitle'    => 'The full Foger Switch Pro lineup is here.',
-                'button_text' => 'Find Your Flavor',
-                'button_url'  => 'category?b=foger',
-                'image_url'   => 'assets/images/foger-switch-pro-new-pod-flavors-d-banner.webp',
+                'badge_text'  => 'NEW ARRIVALS',
+                'title'       => 'New Arrivals',
+                'subtitle'    => 'Latest authentic disposables, e-liquids, and hardware.',
+                'button_text' => 'Shop Now',
+                'button_url'  => 'new-arrivals',
+                'image_url'   => 'assets/images/new-arrival-banners.webp',
+                'alt_text'    => 'New Arrival Banners',
+                'is_active'   => 1
+            ],
+            [
+                'id'          => 2,
+                'badge_text'  => 'E-LIQUIDS',
+                'title'       => 'Premium E-Liquids',
+                'subtitle'    => 'Top nicotine salt and freebase flavors in stock.',
+                'button_text' => 'Shop Now',
+                'button_url'  => 'e-liquids',
+                'image_url'   => 'assets/images/e-liquid-banner.webp',
+                'alt_text'    => 'E Liquid Banner',
+                'is_active'   => 1
+            ],
+            [
+                'id'          => 3,
+                'badge_text'  => 'VAPE KITS',
+                'title'       => 'Vape Kits & Devices',
+                'subtitle'    => 'Pod systems, mods, and starter kits.',
+                'button_text' => 'Shop Now',
+                'button_url'  => 'vape-kits',
+                'image_url'   => 'assets/images/vape-kit-banners.webp',
+                'alt_text'    => 'Vape Kit Banners',
+                'is_active'   => 1
+            ],
+            [
+                'id'          => 4,
+                'badge_text'  => 'FEATURED',
+                'title'       => 'Featured Banner 4',
+                'subtitle'    => 'Upload your 4th hero banner image and set target link.',
+                'button_text' => 'Shop Now',
+                'button_url'  => 'collections',
+                'image_url'   => '',
+                'alt_text'    => '',
                 'is_active'   => 1
             ]
         ];
@@ -121,7 +155,17 @@ class ThemeSection extends Model
         $clean = [];
         foreach ($slides as $idx => $s) {
             $title = trim($s['title'] ?? '');
-            if (empty($title)) continue;
+            $imageUrl = trim($s['image_url'] ?? '');
+            if ($title === '' && $imageUrl === '') continue;
+
+            if ($title === '') {
+                $title = 'Banner #' . ($idx + 1);
+            }
+
+            // Always derive alt text from saved image filename when image is provided
+            $altText = ($imageUrl !== '' && function_exists('image_alt_from_path'))
+                ? image_alt_from_path($imageUrl, $title)
+                : $title;
 
             $clean[] = [
                 'id'          => $idx + 1,
@@ -129,14 +173,15 @@ class ThemeSection extends Model
                 'title'       => $title,
                 'subtitle'    => trim($s['subtitle'] ?? ''),
                 'button_text' => trim($s['button_text'] ?? 'Shop Now'),
-                'button_url'  => trim($s['button_url'] ?? 'category'),
-                'image_url'   => trim($s['image_url'] ?? ''),
+                'button_url'  => trim($s['button_url'] ?? 'collections'),
+                'image_url'   => $imageUrl,
+                'alt_text'    => $altText,
                 'is_active'   => isset($s['is_active']) ? (int)$s['is_active'] : 1
             ];
         }
 
         if (empty($clean)) {
-            // keep at least 1 default
+            // keep defaults if all removed
             $clean = self::getHeroSlides();
         }
 

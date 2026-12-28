@@ -31,6 +31,7 @@ class HomeController extends Controller
         $nicotinePouches = Product::nicotinePouches(18);
         $latestBlogs = BlogPost::latest(4);
         $seoContent = ThemeSection::getSeoContent();
+        $heroSlides = ThemeSection::getHeroSlides();
 
         $this->render('front.home.index', [
             'page_title' => 'Online Vape Store | Every Flavor. In Stock.',
@@ -45,7 +46,8 @@ class HomeController extends Controller
             'vapeJuices' => $vapeJuices,
             'nicotinePouches' => $nicotinePouches,
             'latestBlogs' => $latestBlogs,
-            'seoContent' => $seoContent
+            'seoContent' => $seoContent,
+            'heroSlides' => $heroSlides
         ]);
     }
 }

@@ -60,70 +60,97 @@ include dirname(__DIR__) . '/includes/header.php';
 ?>
 
 <!-- ==========================================
-     HERO BENTO BANNER SECTION (1 MAIN + 2 SIDE)
+     HERO BENTO BANNER SECTION (Dynamic from Admin Theme Sections)
      ========================================== -->
+<?php
+$rawHeroSlides = $heroSlides ?? \App\Models\ThemeSection::getHeroSlides();
+$activeHeroSlides = array_values(array_filter($rawHeroSlides, function ($s) {
+  return !empty($s['is_active']) && !empty(trim((string) ($s['image_url'] ?? '')));
+}));
+
+if (empty($activeHeroSlides)) {
+  $activeHeroSlides = [
+    ['image_url' => 'assets/images/new-arrival-banners.webp', 'button_text' => 'Shop Now', 'button_url' => 'new-arrivals', 'alt_text' => 'New Arrival Banners'],
+    ['image_url' => 'assets/images/e-liquid-banner.webp', 'button_text' => 'Shop Now', 'button_url' => 'e-liquids', 'alt_text' => 'E Liquid Banner'],
+    ['image_url' => 'assets/images/vape-kit-banners.webp', 'button_text' => 'Shop Now', 'button_url' => 'vape-kits', 'alt_text' => 'Vape Kit Banners'],
+  ];
+}
+
+$resolveBannerImg = static function ($path) {
+  $path = trim((string) $path);
+  if ($path === '') return url('assets/images/no-image.svg');
+  return preg_match('~^(https?://|//|data:)~i', $path) ? $path : url(ltrim($path, '/'));
+};
+
+$resolveBannerUrl = static function ($link) {
+  $link = trim((string) $link);
+  if ($link === '' || $link === '#') return url('collections');
+  return preg_match('~^(https?://|//|#|mailto:|tel:)~i', $link) ? $link : url(ltrim($link, '/'));
+};
+
+$mainSlide = $activeHeroSlides[0];
+$sideSlides = array_slice($activeHeroSlides, 1, 2);
+$extraMainSlides = array_slice($activeHeroSlides, 3);
+$totalBannerCards = 1 + count($sideSlides);
+?>
 <section class="hero-bento-section">
   <div class="container">
     <div class="hero-bento-grid">
 
-      <!-- Left: Large Main Featured Banner -->
-      <div class="hero-bento-card hero-bento-main">
-        <img
-          src="<?= url('assets/images/new-arrival-banners.webp') ?>"
-          alt="New Arrivals - Infinity Vape Shop"
-          class="hero-bento-bg"
-          onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
-        >
-        <div class="hero-bento-overlay">
-          <a href="<?= url('new-arrivals') ?>" class="hero-bento-btn">
-            <span>Shop Now</span>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="13 6 19 12 13 18"></polyline>
-            </svg>
-          </a>
+      <!-- Left: Large Main Featured Banner (auto-rotates if 4+ active banners exist) -->
+      <div class="hero-bento-card hero-bento-main" id="heroMainBentoCard">
+        <?php
+        $mainSlidesList = array_merge([$mainSlide], $extraMainSlides);
+        foreach ($mainSlidesList as $mIdx => $mSlide):
+          $mImg = $resolveBannerImg($mSlide['image_url'] ?? '');
+          $mAlt = function_exists('image_alt_from_path')
+            ? image_alt_from_path($mImg, $mSlide['alt_text'] ?? ($mSlide['title'] ?? 'Infinity Vape Shop'))
+            : ($mSlide['alt_text'] ?? 'Infinity Vape Shop');
+          $mHref = $resolveBannerUrl($mSlide['button_url'] ?? 'collections');
+          $mBtnText = !empty($mSlide['button_text']) ? $mSlide['button_text'] : 'Shop Now';
+          $isFirstMain = ($mIdx === 0);
+        ?>
+        <div class="hero-main-slide-item<?= $isFirstMain ? ' is-active' : '' ?>" style="<?= count($mainSlidesList) > 1 ? ('position:' . ($isFirstMain ? 'relative' : 'absolute') . ';inset:0;width:100%;height:100%;transition:opacity 0.45s ease;opacity:' . ($isFirstMain ? '1' : '0') . ';pointer-events:' . ($isFirstMain ? 'auto' : 'none') . ';') : 'width:100%;height:100%;position:relative;' ?>">
+          <img
+            src="<?= htmlspecialchars($mImg) ?>"
+            alt="<?= htmlspecialchars($mAlt) ?>"
+            class="hero-bento-bg"
+            onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
+          >
+          <div class="hero-bento-overlay">
+            <a href="<?= htmlspecialchars($mHref) ?>" class="hero-bento-btn">
+              <span><?= htmlspecialchars($mBtnText) ?></span>
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="13 6 19 12 13 18"></polyline>
+              </svg>
+            </a>
+          </div>
         </div>
+        <?php endforeach; ?>
       </div>
 
       <!-- Right: 2 Stacked Promo Banners -->
+      <?php if (!empty($sideSlides)): ?>
       <div class="hero-bento-side-col">
-
-        <!-- Top Right Card -->
-        <div class="hero-bento-card hero-bento-side">
-          <img
-            src="<?= url('assets/images/e-liquid-banner.webp') ?>"
-            alt="E-Liquid - Infinity Vape Shop"
-            class="hero-bento-bg"
-            onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
-          >
-          <div class="hero-bento-overlay">
-            <a href="<?= url('e-liquids') ?>" class="hero-bento-btn">
-              <span>Shop Now</span>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-                <polyline points="13 6 19 12 13 18"></polyline>
-              </svg>
-            </a>
-          </div>
-        </div>
-
-        <!-- Bottom Right Card -->
-        <?php
-        $vapeKitsCol = class_exists('\App\Models\Collection')
-          ? (\App\Models\Collection::findBySlug('vape-kits') ?: \App\Models\Collection::findBySlug('kits'))
-          : null;
-        $vapeKitsHref = $vapeKitsCol ? \App\Models\Collection::getUrl($vapeKitsCol) : url('vape-kits');
+        <?php foreach ($sideSlides as $sSlide):
+          $sImg = $resolveBannerImg($sSlide['image_url'] ?? '');
+          $sAlt = function_exists('image_alt_from_path')
+            ? image_alt_from_path($sImg, $sSlide['alt_text'] ?? ($sSlide['title'] ?? 'Infinity Vape Shop'))
+            : ($sSlide['alt_text'] ?? 'Infinity Vape Shop');
+          $sHref = $resolveBannerUrl($sSlide['button_url'] ?? 'collections');
+          $sBtnText = !empty($sSlide['button_text']) ? $sSlide['button_text'] : 'Shop Now';
         ?>
         <div class="hero-bento-card hero-bento-side">
           <img
-            src="<?= url('assets/images/vape-kit-banners.webp') ?>"
-            alt="Vape Kit - Infinity Vape Shop"
+            src="<?= htmlspecialchars($sImg) ?>"
+            alt="<?= htmlspecialchars($sAlt) ?>"
             class="hero-bento-bg"
             onerror="this.onerror=null;this.src='<?= url('assets/images/no-image.svg') ?>';"
           >
           <div class="hero-bento-overlay">
-            <a href="<?= htmlspecialchars($vapeKitsHref) ?>" class="hero-bento-btn">
-              <span>Shop Now</span>
+            <a href="<?= htmlspecialchars($sHref) ?>" class="hero-bento-btn">
+              <span><?= htmlspecialchars($sBtnText) ?></span>
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <line x1="5" y1="12" x2="19" y2="12"></line>
                 <polyline points="13 6 19 12 13 18"></polyline>
@@ -131,8 +158,9 @@ include dirname(__DIR__) . '/includes/header.php';
             </a>
           </div>
         </div>
-
+        <?php endforeach; ?>
       </div>
+      <?php endif; ?>
 
     </div>
 
@@ -142,9 +170,9 @@ include dirname(__DIR__) . '/includes/header.php';
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </button>
       <div class="hero-mobile-dots" id="heroMobileDots">
-        <button type="button" class="hero-mobile-dot is-active" data-slide="0" aria-label="Slide 1"></button>
-        <button type="button" class="hero-mobile-dot" data-slide="1" aria-label="Slide 2"></button>
-        <button type="button" class="hero-mobile-dot" data-slide="2" aria-label="Slide 3"></button>
+        <?php for ($d = 0; $d < $totalBannerCards; $d++): ?>
+          <button type="button" class="hero-mobile-dot<?= $d === 0 ? ' is-active' : '' ?>" data-slide="<?= $d ?>" aria-label="Slide <?= $d + 1 ?>"></button>
+        <?php endfor; ?>
       </div>
       <button type="button" class="hero-mobile-arrow next" id="heroMobileNext" aria-label="Next banner">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
@@ -152,6 +180,26 @@ include dirname(__DIR__) . '/includes/header.php';
     </div>
   </div>
 </section>
+<?php if (count($mainSlidesList) > 1): ?>
+<script>
+  (function () {
+    var mainCard = document.getElementById('heroMainBentoCard');
+    if (!mainCard) return;
+    var items = mainCard.querySelectorAll('.hero-main-slide-item');
+    if (items.length <= 1) return;
+    var idx = 0;
+    setInterval(function () {
+      items[idx].style.opacity = '0';
+      items[idx].style.pointerEvents = 'none';
+      items[idx].style.position = 'absolute';
+      idx = (idx + 1) % items.length;
+      items[idx].style.position = 'relative';
+      items[idx].style.opacity = '1';
+      items[idx].style.pointerEvents = 'auto';
+    }, 5000);
+  })();
+</script>
+<?php endif; ?>
 
 <!-- ==========================================
      BROWSE CATEGORIES SECTION

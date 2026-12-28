@@ -180,6 +180,7 @@ return [
     'admin/ui-sections.php'                   => [\App\Controllers\Admin\ThemeSectionController::class, 'index'],
     'admin/theme-sections/save-announcements' => [\App\Controllers\Admin\ThemeSectionController::class, 'saveAnnouncements'],
     'admin/theme-sections/save-hero'          => [\App\Controllers\Admin\ThemeSectionController::class, 'saveHero'],
+    'admin/theme-sections/upload-hero-image'  => [\App\Controllers\Admin\ThemeSectionController::class, 'uploadHeroImage'],
     'admin/theme-sections/save-twin-banners'  => [\App\Controllers\Admin\ThemeSectionController::class, 'saveTwinBanners'],
     'admin/theme-sections/save-seo-content'   => [\App\Controllers\Admin\ThemeSectionController::class, 'saveSeoContent'],
 
