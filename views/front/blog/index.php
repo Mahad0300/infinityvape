@@ -20,6 +20,9 @@ $archiveYm       = $archiveYm ?? '';
 $archivePosts    = $archivePosts ?? [];
 $archivePage     = (int) ($archivePage ?? 1);
 $archiveLastPage = (int) ($archiveLastPage ?? 1);
+$canonical_url   = $canonical_url ?? ($archiveActive && $archiveYm !== ''
+    ? url('blog?archive=' . urlencode($archiveYm) . ($archivePage > 1 ? '&page=' . $archivePage : ''))
+    : url('blog'));
 
 if (!function_exists('get_blog_card_url')) {
     function get_blog_card_url($post) {

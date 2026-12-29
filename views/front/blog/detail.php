@@ -80,6 +80,7 @@ if (!empty($post['meta_desc'])) {
   $meta_description = $post['excerpt'];
 }
 $page_js = 'blog';
+$canonical_url = $canonical_url ?? (!empty($postSlug) ? url(urlencode($postSlug)) : url('blog'));
 
 include dirname(__DIR__) . '/includes/header.php';
 ?>

@@ -16,6 +16,7 @@ $totalPostsCount = $totalPostsCount ?? array_sum(array_column($categories, 'post
 
 $page_title = htmlspecialchars($category_name) . ' | Infinity Vape Shop Blog';
 $page_js = 'blog';
+$canonical_url = $canonical_url ?? (!empty($category_slug) ? url($category_slug) : url('blog'));
 
 include dirname(__DIR__) . '/includes/header.php';
 ?>
