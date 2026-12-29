@@ -48,14 +48,26 @@ class ProductController extends Controller
             return;
         }
 
-        // Clean URL Enforcement: Redirect any ?slug= or ?id= query param to clean /product/{slug}
+        // Clean URL & Case-Canonical Enforcement:
+        // Redirect ?slug= / ?id= / ?p=, /products/..., or uppercase slug variants (e.g. 40K -> 40k) to clean canonical /product/{slug}
         $rawUri = $_SERVER['REQUEST_URI'] ?? '';
-        if (strpos($rawUri, '?slug=') !== false || strpos($rawUri, '?id=') !== false || strpos($rawUri, '?p=') !== false) {
-            $cleanSlug = !empty($product['slug']) ? $product['slug'] : $product['id'];
-            $previewSuffix = $isAdminPreview ? '?preview=admin' : '';
-            $targetUrl = url('product/' . urlencode($cleanSlug)) . $previewSuffix;
+        $cleanSlug = !empty($product['slug']) ? $product['slug'] : $product['id'];
+        $targetBaseUrl = url('product/' . urlencode($cleanSlug));
+        $canonicalPath = rtrim(urldecode((string)parse_url($targetBaseUrl, PHP_URL_PATH)), '/');
+        $currentPath   = rtrim(urldecode((string)parse_url($rawUri, PHP_URL_PATH)), '/');
+
+        $hasLegacyQuery = (strpos($rawUri, '?slug=') !== false || strpos($rawUri, '?id=') !== false || strpos($rawUri, '?p=') !== false);
+        if ($hasLegacyQuery || ($canonicalPath !== '' && $currentPath !== $canonicalPath)) {
+            $queryPart = '';
+            if (($qPos = strpos($rawUri, '?')) !== false) {
+                parse_str(substr($rawUri, $qPos + 1), $params);
+                unset($params['slug'], $params['id'], $params['p']);
+                if (!empty($params)) {
+                    $queryPart = '?' . http_build_query($params);
+                }
+            }
             header("HTTP/1.1 301 Moved Permanently");
-            header("Location: " . $targetUrl);
+            header("Location: " . $targetBaseUrl . $queryPart);
             exit;
         }
 
