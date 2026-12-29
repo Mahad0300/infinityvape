@@ -25,19 +25,21 @@ class AccountController extends Controller
             }
 
             $this->render('front.account.dashboard', [
-                'page_title' => 'My Account Dashboard | Infinity Vape Shop',
-                'page_js'    => 'account',
-                'customer'   => $customer,
-                'user'       => CustomerAuth::user()
+                'page_title'    => 'My Account Dashboard | Infinity Vape Shop',
+                'canonical_url' => url('my-account'),
+                'page_js'       => 'account',
+                'customer'      => $customer,
+                'user'          => CustomerAuth::user()
             ]);
             return;
         }
 
         $this->render('front.account.index', [
-            'page_title' => 'My Account | Login & Register | Infinity Vape Shop',
-            'page_js'    => 'account',
-            'success'    => get_flash('success'),
-            'error'      => get_flash('error')
+            'page_title'    => 'My Account | Login & Register | Infinity Vape Shop',
+            'canonical_url' => url('my-account'),
+            'page_js'       => 'account',
+            'success'       => get_flash('success'),
+            'error'         => get_flash('error')
         ]);
     }
 
