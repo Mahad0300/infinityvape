@@ -13,6 +13,7 @@ class PageController extends Controller
         $this->render('front.page.shipping-policy', [
             'page_title' => 'Shipping Policy | Infinity Vape Shop',
             'meta_description' => 'Read Infinity Vape Shop Shipping Policy for processing times, delivery estimates, age verification, tracking, shipping costs, and U.S. restrictions.',
+            'canonical_url' => url('page/shipping-policy'),
             'active_page' => 'shipping-policy'
         ]);
     }
@@ -25,6 +26,7 @@ class PageController extends Controller
         $this->render('front.page.refund-policy', [
             'page_title' => 'Refund Policy | Infinity Vape Shop',
             'meta_description' => 'Read Infinity Vape Shop Refund Policy for details on 14-day returns, damaged or wrong items, eligible products, refunds, and return steps.',
+            'canonical_url' => url('page/refund-policy'),
             'active_page' => 'refund-policy'
         ]);
     }
@@ -37,6 +39,7 @@ class PageController extends Controller
         $this->render('front.page.fda-disclaimer', [
             'page_title' => 'FDA Disclaimer | Infinity Vape Shop',
             'meta_description' => 'Read Infinity Vape Shop FDA Disclaimer for information on FDA evaluation, product claims, medical guidance, age requirements, and PACT Act compliance.',
+            'canonical_url' => url('page/fda-disclaimer'),
             'active_page' => 'fda-disclaimer'
         ]);
     }
@@ -49,6 +52,7 @@ class PageController extends Controller
         $this->render('front.page.terms-and-conditions', [
             'page_title' => 'Terms & Conditions | Infinity Vape Shop',
             'meta_description' => 'Read Infinity Vape Shop Terms & Conditions covering age requirements, orders, payments, shipping, returns, product information, and website use.',
+            'canonical_url' => url('page/terms-and-conditions'),
             'active_page' => 'terms'
         ]);
     }
@@ -61,6 +65,7 @@ class PageController extends Controller
         $this->render('front.page.privacy-policy', [
             'page_title' => 'Privacy Policy | Infinity Vape Shop',
             'meta_description' => 'Read Infinity Vape Shop Privacy Policy to learn how we collect, use, protect and share personal information, including cookies, payments and privacy rights.',
+            'canonical_url' => url('page/privacy-policy'),
             'active_page' => 'privacy'
         ]);
     }
@@ -102,6 +107,7 @@ class PageController extends Controller
         $this->render('front.page.contact', [
             'page_title' => 'Contact Us | Infinity Vape Shop',
             'meta_description' => 'Contact Infinity Vape Shop customer support. Reach out with questions about orders, products, shipping, returns, or wholesale inquiries.',
+            'canonical_url' => url('page/contact-us'),
             'active_page' => 'contact',
             'success' => $success,
             'error' => $error
@@ -116,6 +122,7 @@ class PageController extends Controller
         $this->render('front.page.faqs', [
             'page_title' => 'FAQs | Infinity Vape Shop',
             'meta_description' => 'Find answers to common questions about Infinity Vape Shop, including age verification, orders, shipping, tracking, returns, refunds, and vape products.',
+            'canonical_url' => url('page/faqs'),
             'active_page' => 'faqs'
         ]);
     }
@@ -152,6 +159,7 @@ class PageController extends Controller
 
         $this->render('front.page.track-order', [
             'page_title' => 'Track Your Order | Infinity Vape Shop',
+            'canonical_url' => url('page/track-order'),
             'active_page' => 'track-order',
             'tracking_result' => $tracking_result
         ]);

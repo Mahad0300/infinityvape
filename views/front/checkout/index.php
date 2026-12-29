@@ -4,9 +4,10 @@
  * 100% Connected to MariaDB, Real-Time Stock, Dynamic Shipping & Tax,
  * and Admin Sandbox Test Checkout Mode.
  */
-$page_title   = 'Secure Checkout - Infinity Vape Shop';
-$current_page = 'checkout';
-$page_js      = 'checkout';
+$page_title    = 'Secure Checkout - Infinity Vape Shop';
+$current_page  = 'checkout';
+$page_js       = 'checkout';
+$canonical_url = $canonical_url ?? url('checkout');
 
 include dirname(__DIR__) . '/includes/header.php';
 
@@ -16,6 +17,8 @@ $itemCount = (int)($totals['count'] ?? 0);
 $taxRate = $taxRate ?? 4.50;
 $standardShipping = $standardShipping ?? 7.00;
 $expressShipping = $expressShipping ?? 14.00;
+$freeShippingThreshold = $freeShippingThreshold ?? 0;
+$coupon = $coupon ?? null;
 $testCheckoutEnabled = !empty($testCheckoutEnabled);
 
 $isFreeShipping = false;

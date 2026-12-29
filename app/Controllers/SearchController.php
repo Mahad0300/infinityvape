@@ -26,11 +26,12 @@ class SearchController extends Controller
             : 'Search | Infinity Vape Shop';
 
         $this->render('front.search.index', [
-            'page_title'  => $pageTitle,
-            'page_js'     => 'search',
-            'query'       => $query,
-            'products'    => $products,
-            'collections' => $collections,
+            'page_title'    => $pageTitle,
+            'canonical_url' => url('search'),
+            'page_js'       => 'search',
+            'query'         => $query,
+            'products'      => $products,
+            'collections'   => $collections,
         ]);
     }
 
